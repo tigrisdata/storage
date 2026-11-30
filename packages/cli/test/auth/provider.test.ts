@@ -615,4 +615,12 @@ describe('resolveEndpoints', () => {
 
     expect((await resolveEndpoints()).iam).toBe('https://iam.example.dev');
   });
+
+  it('keeps a configured IAM endpoint even when it is the internal default', async () => {
+    process.env.AWS_ENDPOINT_URL_IAM = 'https://iam.storageapi.dev';
+
+    const { resolveEndpoints } = await import('../../src/auth/provider.js');
+
+    expect((await resolveEndpoints()).iam).toBe('https://iam.storageapi.dev');
+  });
 });

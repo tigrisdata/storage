@@ -29,12 +29,23 @@ export interface TigrisConfig {
   mgmtEndpoint: string;
 }
 
+/**
+ * The IAM endpoint set in the environment, picked as getTigrisConfig() picks
+ * it, or undefined when getTigrisConfig() falls back to the default.
+ */
+function envIamEndpoint(): string | undefined {
+  if (process.env.AWS_ENDPOINT_URL_S3 || process.env.AWS_ENDPOINT_URL_IAM) {
+    return process.env.AWS_ENDPOINT_URL_IAM || undefined;
+  }
+  return process.env.TIGRIS_IAM_ENDPOINT || undefined;
+}
+
 export function getTigrisConfig(): TigrisConfig {
   // AWS_ endpoint vars take priority
   if (process.env.AWS_ENDPOINT_URL_S3 || process.env.AWS_ENDPOINT_URL_IAM) {
     return {
       endpoint: process.env.AWS_ENDPOINT_URL_S3 || DEFAULT_STORAGE_ENDPOINT,
-      iamEndpoint: process.env.AWS_ENDPOINT_URL_IAM || DEFAULT_IAM_ENDPOINT,
+      iamEndpoint: envIamEndpoint() || DEFAULT_IAM_ENDPOINT,
       mgmtEndpoint: process.env.AWS_ENDPOINT_URL_MGMT || DEFAULT_MGMT_ENDPOINT,
     };
   }
@@ -42,7 +53,7 @@ export function getTigrisConfig(): TigrisConfig {
   // Fall back to TIGRIS_ vars
   return {
     endpoint: process.env.TIGRIS_STORAGE_ENDPOINT || DEFAULT_STORAGE_ENDPOINT,
-    iamEndpoint: process.env.TIGRIS_IAM_ENDPOINT || DEFAULT_IAM_ENDPOINT,
+    iamEndpoint: envIamEndpoint() || DEFAULT_IAM_ENDPOINT,
     mgmtEndpoint: process.env.TIGRIS_MGMT_ENDPOINT || DEFAULT_MGMT_ENDPOINT,
   };
 }
@@ -301,21 +312,20 @@ export interface ServiceEndpoints {
  */
 export async function resolveEndpoints(): Promise<ServiceEndpoints> {
   const { storage, iam } = await endpointsInUse();
-  return {
-    storage,
-    iam: iam === DEFAULT_IAM_ENDPOINT ? PUBLIC_IAM_ENDPOINT : iam,
-  };
+  return { storage, iam: iam ?? PUBLIC_IAM_ENDPOINT };
 }
 
 /**
- * The storage and IAM endpoints the active auth method talks to. Each branch
- * picks the storage endpoint exactly as the matching branch of
- * resolveStorageConfig() does and the IAM endpoint as getIAMConfig() does;
- * keep them in step.
+ * The storage and IAM endpoints the active auth method talks to, with `iam`
+ * undefined when nothing configures it and the CLI uses its built-in
+ * default. Each branch picks the storage endpoint exactly as the matching
+ * branch of resolveStorageConfig() does and the IAM endpoint as
+ * getIAMConfig() does; keep them in step.
  */
-async function endpointsInUse(): Promise<ServiceEndpoints> {
+async function endpointsInUse(): Promise<{ storage: string; iam?: string }> {
   const method = await resolveAuthMethod();
   const config = getTigrisConfig();
+  const iamEndpoint = envIamEndpoint();
 
   switch (method.type) {
     case 'aws-profile': {
@@ -323,22 +333,22 @@ async function endpointsInUse(): Promise<ServiceEndpoints> {
       return {
         storage:
           profileConfig.endpoint || config.endpoint || DEFAULT_STORAGE_ENDPOINT,
-        iam: profileConfig.iamEndpoint || config.iamEndpoint,
+        iam: profileConfig.iamEndpoint || iamEndpoint,
       };
     }
     case 'credentials':
     case 'configured':
       return {
         storage: getStoredCredentials()?.endpoint || DEFAULT_STORAGE_ENDPOINT,
-        iam: config.iamEndpoint,
+        iam: iamEndpoint,
       };
     case 'environment':
       return {
         storage: getEnvCredentials()?.endpoint || DEFAULT_STORAGE_ENDPOINT,
-        iam: config.iamEndpoint,
+        iam: iamEndpoint,
       };
     default:
-      return { storage: config.endpoint, iam: config.iamEndpoint };
+      return { storage: config.endpoint, iam: iamEndpoint };
   }
 }
 
