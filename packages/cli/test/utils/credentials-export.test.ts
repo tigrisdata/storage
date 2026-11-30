@@ -14,8 +14,8 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import {
+  DEFAULT_IAM_ENDPOINT,
   DEFAULT_STORAGE_ENDPOINT,
-  PUBLIC_IAM_ENDPOINT,
 } from '../../src/constants.js';
 import {
   credentialVariables,
@@ -28,7 +28,7 @@ import {
 
 const defaults = {
   storage: DEFAULT_STORAGE_ENDPOINT,
-  iam: PUBLIC_IAM_ENDPOINT,
+  iam: DEFAULT_IAM_ENDPOINT,
 };
 const key = { id: 'tid_AaBb', secret: 'tsec_XxYy', endpoints: defaults };
 

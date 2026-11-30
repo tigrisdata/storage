@@ -1,11 +1,5 @@
 export const DEFAULT_STORAGE_ENDPOINT = 'https://t3.storage.dev';
-export const DEFAULT_IAM_ENDPOINT = 'https://iam.storageapi.dev';
-// The IAM endpoint Tigris documents for SDKs and tools
-// (https://www.tigrisdata.com/docs/sdks/s3/aws-cli/). DEFAULT_IAM_ENDPOINT is
-// internal: the CLI uses it for its own calls, but anything that hands an
-// endpoint to the user names this one, on the same domain as
-// DEFAULT_STORAGE_ENDPOINT.
-export const PUBLIC_IAM_ENDPOINT = 'https://iam.storage.dev';
+export const DEFAULT_IAM_ENDPOINT = 'https://iam.storage.dev';
 export const DEFAULT_MGMT_ENDPOINT = 'https://mgmt.storageapi.dev';
 export const NPM_REGISTRY_URL =
   'https://registry.npmjs.org/@tigrisdata/cli/latest';

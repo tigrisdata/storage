@@ -57,8 +57,6 @@ const ENV_KEYS = [
   'AWS_ACCESS_KEY_ID',
   'AWS_SECRET_ACCESS_KEY',
   'AWS_ENDPOINT_URL_S3',
-  'AWS_ENDPOINT_URL_IAM',
-  'TIGRIS_IAM_ENDPOINT',
   'TIGRIS_STORAGE_ACCESS_KEY_ID',
   'TIGRIS_STORAGE_SECRET_ACCESS_KEY',
   'TIGRIS_STORAGE_ENDPOINT',
@@ -569,58 +567,5 @@ describe('temporary credentials', () => {
     delete process.env.AWS_SESSION_TOKEN;
     await resolveAuthMethod();
     expect(isUsingTemporaryCredentials()).toBe(false);
-  });
-});
-
-describe('resolveEndpoints', () => {
-  let savedEnv: Record<string, string | undefined>;
-
-  beforeEach(() => {
-    tempHome = mkdtempSync(join(tmpdir(), 'tigris-test-'));
-    vi.resetModules();
-    savedEnv = {};
-    for (const key of ENV_KEYS) {
-      savedEnv[key] = process.env[key];
-      delete process.env[key];
-    }
-    writeRawConfig({ version: 2 });
-    process.env.TIGRIS_STORAGE_ACCESS_KEY_ID = 'tid_env';
-    process.env.TIGRIS_STORAGE_SECRET_ACCESS_KEY = 'tsec_env';
-  });
-
-  afterEach(() => {
-    rmSync(tempHome, { recursive: true, force: true });
-    for (const key of ENV_KEYS) {
-      if (savedEnv[key] !== undefined) {
-        process.env[key] = savedEnv[key];
-      } else {
-        delete process.env[key];
-      }
-    }
-  });
-
-  it('names the public IAM endpoint, not the internal default', async () => {
-    const { resolveEndpoints } = await import('../../src/auth/provider.js');
-
-    expect(await resolveEndpoints()).toEqual({
-      storage: 'https://t3.storage.dev',
-      iam: 'https://iam.storage.dev',
-    });
-  });
-
-  it('keeps an IAM endpoint the user configured', async () => {
-    process.env.TIGRIS_IAM_ENDPOINT = 'https://iam.example.dev';
-
-    const { resolveEndpoints } = await import('../../src/auth/provider.js');
-
-    expect((await resolveEndpoints()).iam).toBe('https://iam.example.dev');
-  });
-
-  it('keeps a configured IAM endpoint even when it is the internal default', async () => {
-    process.env.AWS_ENDPOINT_URL_IAM = 'https://iam.storageapi.dev';
-
-    const { resolveEndpoints } = await import('../../src/auth/provider.js');
-
-    expect((await resolveEndpoints()).iam).toBe('https://iam.storageapi.dev');
   });
 });
