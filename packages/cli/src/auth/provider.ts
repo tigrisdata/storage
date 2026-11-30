@@ -11,6 +11,7 @@ import {
   DEFAULT_IAM_ENDPOINT,
   DEFAULT_MGMT_ENDPOINT,
   DEFAULT_STORAGE_ENDPOINT,
+  PUBLIC_IAM_ENDPOINT,
 } from '../constants.js';
 import { getAuth0Config, getAuthClient } from './client.js';
 import {
@@ -292,13 +293,27 @@ export interface ServiceEndpoints {
 }
 
 /**
- * The storage and IAM endpoints the active auth method talks to, and nothing
- * else: no token refresh, no organization check, so it is safe to call for
- * output that merely needs to name the endpoints. Each branch picks the
- * storage endpoint exactly as the matching branch of resolveStorageConfig()
- * does and the IAM endpoint as getIAMConfig() does; keep them in step.
+ * The storage and IAM endpoints the active auth method talks to, as the user
+ * should name them: no token refresh, no organization check, so it is safe to
+ * call for output that merely needs to name the endpoints. The CLI's built-in
+ * IAM endpoint is an internal hostname, so it is reported as the public
+ * PUBLIC_IAM_ENDPOINT; an endpoint the user configured is reported as is.
  */
 export async function resolveEndpoints(): Promise<ServiceEndpoints> {
+  const { storage, iam } = await endpointsInUse();
+  return {
+    storage,
+    iam: iam === DEFAULT_IAM_ENDPOINT ? PUBLIC_IAM_ENDPOINT : iam,
+  };
+}
+
+/**
+ * The storage and IAM endpoints the active auth method talks to. Each branch
+ * picks the storage endpoint exactly as the matching branch of
+ * resolveStorageConfig() does and the IAM endpoint as getIAMConfig() does;
+ * keep them in step.
+ */
+async function endpointsInUse(): Promise<ServiceEndpoints> {
   const method = await resolveAuthMethod();
   const config = getTigrisConfig();
 

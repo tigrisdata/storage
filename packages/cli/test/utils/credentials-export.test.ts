@@ -14,8 +14,8 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import {
-  DEFAULT_IAM_ENDPOINT,
   DEFAULT_STORAGE_ENDPOINT,
+  PUBLIC_IAM_ENDPOINT,
 } from '../../src/constants.js';
 import {
   credentialVariables,
@@ -28,7 +28,7 @@ import {
 
 const defaults = {
   storage: DEFAULT_STORAGE_ENDPOINT,
-  iam: DEFAULT_IAM_ENDPOINT,
+  iam: PUBLIC_IAM_ENDPOINT,
 };
 const key = { id: 'tid_AaBb', secret: 'tsec_XxYy', endpoints: defaults };
 
@@ -77,7 +77,7 @@ describe('credentialVariables', () => {
       ['AWS_ACCESS_KEY_ID', 'tid_AaBb'],
       ['AWS_SECRET_ACCESS_KEY', 'tsec_XxYy'],
       ['AWS_ENDPOINT_URL_S3', 'https://t3.storage.dev'],
-      ['AWS_ENDPOINT_URL_IAM', 'https://iam.storageapi.dev'],
+      ['AWS_ENDPOINT_URL_IAM', 'https://iam.storage.dev'],
       ['AWS_REGION', 'auto'],
     ]);
     const endpoints = {
