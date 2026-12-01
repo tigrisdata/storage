@@ -2,7 +2,7 @@ import { getEnvVar, isNode } from '@shared/index';
 import type { TigrisIAMConfig } from './types';
 
 export const DEFAULT_ENDPOINTS = {
-  iam: 'https://iam.storageapi.dev',
+  iam: 'https://iam.storage.dev',
   mgmt: 'https://mgmt.storageapi.dev',
   sts: 'https://sts.storage.dev',
 };

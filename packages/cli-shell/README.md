@@ -106,7 +106,7 @@ unaffected because its device flow has no callback URI.
 ## Known limitations
 
 - `iam`, `organizations` and `access-keys` commands call
-  `iam.storageapi.dev`, which only returns CORS headers for allowlisted
+  `iam.storage.dev`, which only returns CORS headers for allowlisted
   origins. They fail from other origins, including `localhost`, until the
   origin is allowlisted.
 - `bundle` is not available: it streams a tar of objects to stdout as binary,

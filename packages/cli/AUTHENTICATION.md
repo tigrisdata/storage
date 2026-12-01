@@ -77,12 +77,12 @@ When both AWS_ and TIGRIS_ variables are set, AWS_ takes priority.
 
 You can override service endpoints independently:
 
-| Variable                  | Description             | Default                      |
-| ------------------------- | ----------------------- | ---------------------------- |
-| `AWS_ENDPOINT_URL_S3`     | Storage endpoint        | `https://t3.storage.dev`     |
-| `AWS_ENDPOINT_URL_IAM`    | IAM endpoint            | `https://iam.storageapi.dev` |
-| `TIGRIS_STORAGE_ENDPOINT` | Storage endpoint        | `https://t3.storage.dev`     |
-| `TIGRIS_IAM_ENDPOINT`     | IAM endpoint (fallback) | `https://iam.storageapi.dev` |
+| Variable                  | Description             | Default                   |
+| ------------------------- | ----------------------- | ------------------------- |
+| `AWS_ENDPOINT_URL_S3`     | Storage endpoint        | `https://t3.storage.dev`  |
+| `AWS_ENDPOINT_URL_IAM`    | IAM endpoint            | `https://iam.storage.dev` |
+| `TIGRIS_STORAGE_ENDPOINT` | Storage endpoint        | `https://t3.storage.dev`  |
+| `TIGRIS_IAM_ENDPOINT`     | IAM endpoint (fallback) | `https://iam.storage.dev` |
 
 AWS_ endpoint variables take priority over TIGRIS_ endpoint variables.
 

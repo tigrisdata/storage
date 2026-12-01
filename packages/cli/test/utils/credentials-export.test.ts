@@ -77,7 +77,7 @@ describe('credentialVariables', () => {
       ['AWS_ACCESS_KEY_ID', 'tid_AaBb'],
       ['AWS_SECRET_ACCESS_KEY', 'tsec_XxYy'],
       ['AWS_ENDPOINT_URL_S3', 'https://t3.storage.dev'],
-      ['AWS_ENDPOINT_URL_IAM', 'https://iam.storageapi.dev'],
+      ['AWS_ENDPOINT_URL_IAM', 'https://iam.storage.dev'],
       ['AWS_REGION', 'auto'],
     ]);
     const endpoints = {

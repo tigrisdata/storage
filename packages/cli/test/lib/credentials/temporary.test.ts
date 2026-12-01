@@ -78,7 +78,7 @@ beforeEach(() => {
   });
   vi.mocked(resolveEndpoints).mockResolvedValue({
     storage: 'https://t3.storage.dev',
-    iam: 'https://iam.storageapi.dev',
+    iam: 'https://iam.storage.dev',
   });
   vi.mocked(createTemporaryCredentials).mockResolvedValue({ data: issued });
 });
