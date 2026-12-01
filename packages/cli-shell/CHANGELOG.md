@@ -1,5 +1,13 @@
 # @tigrisdata/cli-shell
 
+## 0.2.4
+
+### Patch Changes
+
+- [#438](https://github.com/tigrisdata/storage/pull/438) [`2b7318d`](https://github.com/tigrisdata/storage/commit/2b7318d98d59adc2f74ee778c45531e0ebb4fac4) Thanks [@claude](https://github.com/apps/claude)! - The default IAM endpoint is now the public `https://iam.storage.dev`, the one the Tigris docs name, instead of the internal `https://iam.storageapi.dev`. The CLI's own calls (including the browser shell), the IAM SDK, and the credentials that `credentials temporary` and `access-keys create` export now all use the same endpoint.
+- Updated dependencies [[`2b7318d`](https://github.com/tigrisdata/storage/commit/2b7318d98d59adc2f74ee778c45531e0ebb4fac4)]:
+  - @tigrisdata/cli@3.20.1
+
 ## 0.2.3
 
 ### Patch Changes
