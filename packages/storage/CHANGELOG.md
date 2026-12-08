@@ -1,5 +1,11 @@
 # @tigrisdata/storage
 
+## 3.27.0
+
+### Minor Changes
+
+- [#441](https://github.com/tigrisdata/storage/pull/441) [`e489d9c`](https://github.com/tigrisdata/storage/commit/e489d9ca7f8b61bcce4ce9b5f5516bf38fd213a5) Thanks [@tahakhan](https://github.com/tahakhan)! - `createBucket` errors now carry the AWS SDK error as `cause`, so callers can show the server's own message. The error's message and name are unchanged.
+
 ## 3.26.0
 
 ### Minor Changes
