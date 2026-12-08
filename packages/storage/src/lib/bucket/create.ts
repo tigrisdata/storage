@@ -3,6 +3,7 @@ import type { HttpRequest } from '@aws-sdk/types';
 import { TigrisHeaders, toError } from '@shared/index';
 import { createTigrisClient } from '../tigris-client';
 import type { TigrisStorageConfig, TigrisStorageResponse } from '../types';
+import { toS3OperationError } from '../utils';
 import type { BucketLocations, BucketSoftDelete, StorageClass } from './types';
 import { updateBucket } from './update';
 import { validateLocationValues } from './utils/regions';
@@ -222,7 +223,7 @@ export async function createBucket(
       })
       .catch((error) => {
         return {
-          error: new Error(`Unable to create bucket ${error.message}`),
+          error: toS3OperationError('Unable to create bucket', error),
         };
       });
   } catch {
