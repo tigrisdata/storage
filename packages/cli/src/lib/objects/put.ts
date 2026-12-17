@@ -134,6 +134,10 @@ export default async function putObject(options: Record<string, unknown>) {
   const resolvedContentType =
     contentType ?? (file ? getContentType(file) : undefined);
 
+  // Progress is for people watching a terminal. Piped or --json output
+  // must stay machine-readable, so leave stdout alone there.
+  const showProgress = process.stdout.isTTY === true && format !== 'json';
+
   const { data, error } = await put(key, body, {
     access: access === 'public' ? 'public' : 'private',
     contentType: resolvedContentType,
@@ -143,6 +147,7 @@ export default async function putObject(options: Record<string, unknown>) {
     ...(legalHold ? { legalHold } : {}),
     ...uploadParams,
     onUploadProgress: ({ loaded, percentage }) => {
+      if (!showProgress) return;
       if (fileSize !== undefined && fileSize > 0) {
         process.stdout.write(
           `\rUploading: ${formatSize(loaded)} / ${formatSize(fileSize)} (${percentage}%)`
@@ -158,7 +163,9 @@ export default async function putObject(options: Record<string, unknown>) {
   });
 
   // Clear the progress line
-  process.stdout.write(`\r${' '.repeat(60)}\r`);
+  if (showProgress) {
+    process.stdout.write(`\r${' '.repeat(60)}\r`);
+  }
 
   if (error) {
     failWithError(
