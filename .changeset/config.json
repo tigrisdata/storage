@@ -8,6 +8,7 @@
   "fixed": [["@tigrisdata/cli", "tigris"]],
   "linked": [],
   "access": "public",
+  "format": false,
   "baseBranch": "main",
   "updateInternalDependencies": "patch",
   "ignore": [],
