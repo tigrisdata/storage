@@ -1,6 +1,5 @@
-import { Readable } from 'node:stream';
-import { S3Client } from '@aws-sdk/client-s3';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { s3ErrorClient } from '../../test/s3-error-client';
 
 vi.mock('../tigris-client', () => ({
   createTigrisClient: vi.fn(),
@@ -9,27 +8,10 @@ vi.mock('../tigris-client', () => ({
 import { createTigrisClient } from '../tigris-client';
 import { createBucket } from './create';
 
-/** Every request gets this S3 error response. */
 const respondWithS3Error = (status: number, code: string, message: string) => {
-  const client = new S3Client({
-    region: 'auto',
-    endpoint: 'https://t3.storage.dev',
-    credentials: { accessKeyId: 'key', secretAccessKey: 'secret' },
-    maxAttempts: 1,
-    requestHandler: {
-      handle: async () => ({
-        response: {
-          statusCode: status,
-          headers: { 'content-type': 'application/xml' },
-          body: Readable.from([
-            `<?xml version="1.0" encoding="UTF-8"?><Error><Code>${code}</Code><Message>${message}</Message></Error>`,
-          ]),
-        },
-      }),
-    } as never,
+  vi.mocked(createTigrisClient).mockReturnValue({
+    data: s3ErrorClient(status, code, message),
   });
-
-  vi.mocked(createTigrisClient).mockReturnValue({ data: client });
 };
 
 beforeEach(() => {
