@@ -10,8 +10,7 @@
 import { getHost, type SelectChoice } from '../host.js';
 
 type RawChoice =
-  | string
-  | { name: string; message?: string; value?: string; hint?: string };
+  string | { name: string; message?: string; value?: string; hint?: string };
 
 interface PromptDescriptor {
   type: string;

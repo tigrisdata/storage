@@ -7,9 +7,7 @@
  * - `network_error` — the request never produced a response.
  */
 export type HttpErrorSource =
-  | 'http_error'
-  | 'retries_exhausted'
-  | 'network_error';
+  'http_error' | 'retries_exhausted' | 'network_error';
 
 export interface HttpErrorContext {
   source: HttpErrorSource;

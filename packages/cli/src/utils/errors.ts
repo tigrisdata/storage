@@ -11,12 +11,7 @@ export enum ExitCode {
 }
 
 export type ErrorCategory =
-  | 'auth'
-  | 'permission'
-  | 'not_found'
-  | 'rate_limit'
-  | 'network'
-  | 'general';
+  'auth' | 'permission' | 'not_found' | 'rate_limit' | 'network' | 'general';
 
 export interface ClassifiedError {
   exitCode: ExitCode;
