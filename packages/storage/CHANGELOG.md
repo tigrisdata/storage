@@ -1,5 +1,11 @@
 # @tigrisdata/storage
 
+## 3.28.0
+
+### Minor Changes
+
+- [#442](https://github.com/tigrisdata/storage/pull/442) [`c09b616`](https://github.com/tigrisdata/storage/commit/c09b61637447ae8ee31d4b2571889db198a122cc) Thanks [@tahakhan](https://github.com/tahakhan)! - `removeBucket` errors now carry the AWS SDK error as `cause`, so callers can show the S3 error name and status. The error's message and name are unchanged.
+
 ## 3.27.0
 
 ### Minor Changes
