@@ -1,11 +1,12 @@
 import { createReadStream, statSync } from 'node:fs';
 import { Readable } from 'node:stream';
 import { getStorageConfig } from '@auth/provider.js';
-import { put } from '@tigrisdata/storage';
+import { type ObjectRetention, put } from '@tigrisdata/storage';
 import { failWithError, printNextActions } from '@utils/exit.js';
 import { formatOutput, formatSize } from '@utils/format.js';
 import { msg, printStart, printSuccess } from '@utils/messages.js';
 import { getContentType } from '@utils/mime.js';
+import { confirmCompliance, parseRetention } from '@utils/object-lock.js';
 import { getFormat, getOption } from '@utils/options.js';
 import { resolveObjectArgs } from '@utils/path.js';
 import { calculateUploadParams } from '@utils/upload.js';
@@ -33,6 +34,20 @@ export default async function putObject(options: Record<string, unknown>) {
   const noOverwrite =
     getOption<boolean>(options, ['overwrite']) === false ||
     !!getOption<boolean>(options, ['no-overwrite', 'noOverwrite']);
+  const retentionMode = getOption<string>(options, [
+    'retention-mode',
+    'retentionMode',
+  ]);
+  const retainUntil = getOption<string>(options, [
+    'retain-until',
+    'retainUntil',
+  ]);
+  const retainDays = getOption<string | number>(options, [
+    'retain-days',
+    'retainDays',
+  ]);
+  const legalHold = !!getOption<boolean>(options, ['legal-hold', 'legalHold']);
+  const force = !!getOption<boolean>(options, ['yes', 'y', 'force']);
   const format = getFormat(options);
 
   if (!bucketArg) {
@@ -46,6 +61,39 @@ export default async function putObject(options: Record<string, unknown>) {
 
   if (!key) {
     failWithError(context, 'Object key is required');
+  }
+
+  let retention: ObjectRetention | undefined;
+  if (
+    retentionMode !== undefined ||
+    retainUntil !== undefined ||
+    retainDays !== undefined
+  ) {
+    const parsed = parseRetention({
+      mode: retentionMode,
+      until: retainUntil,
+      days: retainDays,
+      flags: {
+        mode: '--retention-mode',
+        until: '--retain-until',
+        days: '--retain-days',
+      },
+    });
+    if ('error' in parsed) {
+      failWithError(context, parsed.error);
+    }
+    retention = parsed.retention;
+  }
+
+  if (retention?.mode === 'COMPLIANCE') {
+    const confirmed = await confirmCompliance(
+      `'${key}' will be locked until ${retention.retainUntil.toISOString()}`,
+      force
+    );
+    if (!confirmed) {
+      console.log('Aborted');
+      return;
+    }
   }
 
   // Check for stdin or file input
@@ -91,6 +139,8 @@ export default async function putObject(options: Record<string, unknown>) {
     contentType: resolvedContentType,
     cacheControl,
     ...(noOverwrite ? { allowOverwrite: false } : {}),
+    ...(retention ? { retention } : {}),
+    ...(legalHold ? { legalHold } : {}),
     ...uploadParams,
     onUploadProgress: ({ loaded, percentage }) => {
       if (fileSize !== undefined && fileSize > 0) {
@@ -126,6 +176,13 @@ export default async function putObject(options: Record<string, unknown>) {
       contentType: data.contentType || '-',
       cacheControl: data.cacheControl || '-',
       modified: data.modified,
+      ...(data.versionId ? { versionId: data.versionId } : {}),
+      ...(retention
+        ? {
+            retention: `${retention.mode} until ${retention.retainUntil.toISOString()}`,
+          }
+        : {}),
+      ...(legalHold ? { legalHold: 'ON' } : {}),
     },
   ];
 
@@ -135,6 +192,9 @@ export default async function putObject(options: Record<string, unknown>) {
     { key: 'contentType', header: 'Content-Type' },
     { key: 'cacheControl', header: 'Cache-Control' },
     { key: 'modified', header: 'Modified' },
+    ...(data.versionId ? [{ key: 'versionId', header: 'Version' }] : []),
+    ...(retention ? [{ key: 'retention', header: 'Retention' }] : []),
+    ...(legalHold ? [{ key: 'legalHold', header: 'Legal Hold' }] : []),
   ]);
 
   console.log(output);

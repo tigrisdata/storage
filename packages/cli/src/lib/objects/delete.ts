@@ -29,6 +29,10 @@ export default async function deleteObject(options: Record<string, unknown>) {
   const keysArg = getOption<string | string[]>(options, ['key']);
   const force = getOption<boolean>(options, ['yes', 'y', 'force']);
   const versionId = getOption<string>(options, ['version-id', 'versionId']);
+  const bypassGovernance = !!getOption<boolean>(options, [
+    'bypass-governance',
+    'bypassGovernance',
+  ]);
   const allVersions = !!getOption<boolean>(options, [
     'all-versions',
     'allVersions',
@@ -36,6 +40,13 @@ export default async function deleteObject(options: Record<string, unknown>) {
 
   if (!bucketArg) {
     failWithError(context, 'Bucket name or path is required');
+  }
+
+  if (bypassGovernance && !versionId && !allVersions) {
+    failWithError(
+      context,
+      '--bypass-governance only applies to version deletes; add --version-id or --all-versions'
+    );
   }
 
   if (versionId && allVersions) {
@@ -158,6 +169,7 @@ export default async function deleteObject(options: Record<string, unknown>) {
   for (const target of targets) {
     const { error } = await remove(target.key, {
       ...(target.versionId ? { versionId: target.versionId } : {}),
+      ...(bypassGovernance && target.versionId ? { bypassGovernance } : {}),
       config: bucketConfig,
     });
 

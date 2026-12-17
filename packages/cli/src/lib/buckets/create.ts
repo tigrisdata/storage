@@ -60,6 +60,10 @@ export default async function create(options: Record<string, unknown>) {
     'retention-days',
     'retentionDays',
   ]);
+  const enableObjectLock = getOption<boolean>(options, [
+    'enable-object-lock',
+    'enableObjectLock',
+  ]);
   let defaultTier = getOption<string>(options, ['default-tier', 't', 'T']);
   const locations = getOption<string>(options, ['locations', 'l', 'L']);
   const forkOf = getOption<string>(options, ['fork-of', 'forkOf', 'fork']);
@@ -141,6 +145,13 @@ export default async function create(options: Record<string, unknown>) {
     failWithError(context, 'Bucket name is required');
   }
 
+  if (enableObjectLock && forkOf) {
+    failWithError(
+      context,
+      '--enable-object-lock cannot be used with --fork-of'
+    );
+  }
+
   if (sourceSnapshot && !forkOf) {
     failWithError(context, '--source-snapshot requires --fork-of');
   }
@@ -178,6 +189,7 @@ export default async function create(options: Record<string, unknown>) {
     enableDirectoryListing: enableDirectoryListing === true,
     enableGlobalUserMetadata: globalUserMetadata === true,
     softDelete,
+    ...(enableObjectLock ? { enableObjectLock: true } : {}),
     access: (access ?? 'private') as 'public' | 'private',
     locations: parsedLocations ?? parseLocations(locations ?? 'global'),
     ...(forkOf ? { sourceBucketName: forkOf } : {}),

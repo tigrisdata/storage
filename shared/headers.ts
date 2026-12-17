@@ -57,6 +57,9 @@ export enum TigrisHeaders {
 
   RENAME = 'X-Tigris-Rename',
   COPY_SOURCE = 'X-Amz-Copy-Source',
+  OBJECT_LOCK_MODE = 'X-Amz-Object-Lock-Mode',
+  OBJECT_LOCK_RETAIN_UNTIL_DATE = 'X-Amz-Object-Lock-Retain-Until-Date',
+  OBJECT_LOCK_LEGAL_HOLD = 'X-Amz-Object-Lock-Legal-Hold',
   BUNDLE_FORMAT = 'X-Tigris-Bundle-Format',
   BUNDLE_COMPRESSION = 'X-Tigris-Bundle-Compression',
   BUNDLE_ON_ERROR = 'X-Tigris-Bundle-On-Error',

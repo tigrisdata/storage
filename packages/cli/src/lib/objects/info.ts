@@ -59,6 +59,19 @@ export default async function objectInfo(options: Record<string, unknown>) {
     { metric: 'URL', value: data.url },
   ];
 
+  if (data.versionId) {
+    info.push({ metric: 'Version', value: data.versionId });
+  }
+  if (data.retention) {
+    info.push({
+      metric: 'Retention',
+      value: `${data.retention.mode} until ${data.retention.retainUntil.toISOString()}`,
+    });
+  }
+  if (data.legalHold !== undefined) {
+    info.push({ metric: 'Legal Hold', value: data.legalHold ? 'ON' : 'OFF' });
+  }
+
   const output = formatOutput(info, format!, 'object-info', 'info', [
     { key: 'metric', header: 'Metric' },
     { key: 'value', header: 'Value' },

@@ -1006,6 +1006,7 @@ commands:
           - "tigris buckets create my-bucket --public --enable-directory-listing"
           - "tigris buckets create my-bucket --global-user-metadata"
           - "tigris buckets create my-bucket --soft-delete --retention-days 30"
+          - "tigris buckets create my-bucket --enable-object-lock"
           - "tigris buckets create my-fork --fork-of my-bucket"
           - "tigris buckets create my-fork --fork-of my-bucket --source-snapshot 1765889000501544464"
         messages:
@@ -1058,6 +1059,11 @@ commands:
           - name: retention-days
             description: Number of days (7-90) to retain soft-deleted objects. Requires --soft-delete
             helpText: Days (7-90) to retain soft-deleted objects
+          - name: enable-object-lock
+            description: Enable Object Lock so object versions can be protected by a retention or legal hold. Also enables snapshots. Cannot be disabled later or combined with --fork-of. Set a default retention with "tigris buckets object-lock set"
+            helpText: Enable Object Lock (also enables snapshots; cannot be disabled)
+            type: flag
+            default: false
           - name: default-tier
             description: Choose the default tier for the bucket
             alias: t
@@ -1560,6 +1566,103 @@ commands:
               - name: disable
                 description: Disable the rule (does not remove it)
                 type: flag
+      # object-lock
+      - name: object-lock
+        group: Configuration
+        description: Manage Object Lock on a bucket. Object Lock protects object versions from deletion with a retention date or a legal hold. Once enabled it cannot be disabled
+        helpText: Manage Object Lock and default retention
+        alias: ol
+        examples:
+          - "tigris buckets object-lock get my-bucket"
+          - "tigris buckets object-lock enable my-bucket"
+          - "tigris buckets object-lock set my-bucket --mode governance --days 30"
+          - "tigris buckets object-lock set my-bucket --mode none"
+        commands:
+          - name: get
+            description: Show whether Object Lock is enabled on a bucket and its default retention
+            helpText: Show a bucket's Object Lock configuration
+            alias: g
+            examples:
+              - "tigris buckets object-lock get my-bucket"
+              - "tigris buckets object-lock get my-bucket --json"
+            messages:
+              onStart: ""
+              onSuccess: ""
+              onFailure: "Failed to get Object Lock configuration"
+            arguments:
+              - name: name
+                description: Name of the bucket
+                type: positional
+                required: true
+                examples:
+                  - my-bucket
+              - name: format
+                description: Output format
+                options: [json, table, xml]
+                default: table
+          - name: enable
+            description: Enable Object Lock on an existing bucket. The bucket must have snapshots enabled first ("tigris buckets enable-snapshots"), and cannot be a fork, have merge sources, or use data migration. Object Lock cannot be disabled afterwards. Does nothing if it is already enabled
+            helpText: Enable Object Lock on an existing bucket (cannot be undone)
+            alias: e
+            examples:
+              - "tigris buckets object-lock enable my-bucket"
+              - "tigris buckets object-lock enable my-bucket --yes"
+            messages:
+              onStart: "Enabling Object Lock..."
+              onSuccess: "Object Lock enabled for bucket {{name}}"
+              onFailure: "Failed to enable Object Lock"
+              nextActions:
+                - command: "tigris buckets object-lock set {{name}} --mode governance --days 30"
+                  description: "Set a default retention for new versions"
+            arguments:
+              - *yes_argument
+              - name: name
+                description: Name of the bucket
+                type: positional
+                required: true
+                examples:
+                  - my-bucket
+              - name: format
+                description: Output format
+                options: [json, table]
+                default: table
+          - name: set
+            description: Set or remove the default retention applied to every new object version. Versions written before keep their retention. The bucket must already have Object Lock ("tigris buckets object-lock enable"). A change takes a few seconds to apply. COMPLIANCE retention cannot be shortened or removed by anyone, so it asks for confirmation
+            helpText: Set or remove the bucket's default retention
+            alias: s
+            examples:
+              - "tigris buckets object-lock set my-bucket --mode governance --days 30"
+              - "tigris buckets object-lock set my-bucket --mode compliance --years 7 --yes"
+              - "tigris buckets object-lock set my-bucket --mode none"
+            messages:
+              onStart: "Updating Object Lock..."
+              onSuccess: "Default retention for bucket {{name}} set to {{retention}}"
+              onFailure: "Failed to update Object Lock"
+            arguments:
+              - *yes_argument
+              - name: name
+                description: Name of the bucket
+                type: positional
+                required: true
+                examples:
+                  - my-bucket
+              - name: mode
+                description: Retention mode for new versions. "governance" can be lifted early by callers with the s3:BypassGovernanceRetention permission; "compliance" cannot be lifted by anyone; "none" removes the default
+                helpText: Default retention mode (governance, compliance, or none)
+                alias: m
+                required: true
+                options: [governance, compliance, none]
+              - name: days
+                description: Retain each new version for this many days (1-36500). Mutually exclusive with --years
+                helpText: Days to retain each new version (1-36500)
+                alias: d
+              - name: years
+                description: Retain each new version for this many years (1-100). Mutually exclusive with --days
+                helpText: Years to retain each new version (1-100)
+              - name: format
+                description: Output format
+                options: [json, table]
+                default: table
       # set-notifications
       - name: set-notifications
         group: Configuration
@@ -1817,7 +1920,7 @@ commands:
   #########################
   - name: objects
     group: Manage resources
-    groups: [Basics, Versions & recovery, Archive]
+    groups: [Basics, Versions & recovery, Object Lock, Archive]
     description: Low-level object operations for listing, downloading, uploading, and deleting individual objects in a bucket
     helpText: List, download, upload, and delete objects
     alias: o
@@ -1982,6 +2085,8 @@ commands:
           - "tigris objects put my-bucket app.js ./app.js --cache-control 'public, max-age=31536000, immutable'"
           - "echo 'hello' | tigris objects put t3://my-bucket/hello.txt"
           - "tigris objects put my-bucket report.pdf ./report.pdf --no-overwrite"
+          - "tigris objects put my-bucket report.pdf ./report.pdf --retention-mode governance --retain-days 30"
+          - "tigris objects put my-bucket evidence.zip ./evidence.zip --legal-hold"
           - "cat report.pdf | tigris objects put my-bucket report.pdf --content-type application/pdf"
         messages:
           onStart: "Uploading object..."
@@ -2024,6 +2129,21 @@ commands:
             type: flag
             description: Fail instead of replacing the object if the key already exists, including when another upload creates it first
             helpText: Fail if the key already exists instead of overwriting it
+          - name: retention-mode
+            description: Lock the new version with this retention mode, overriding the bucket default. Requires Object Lock on the bucket and --retain-until or --retain-days. COMPLIANCE cannot be shortened or removed by anyone, so it asks for confirmation
+            helpText: Lock the new version (governance or compliance)
+            options: [governance, compliance]
+          - name: retain-until
+            description: Keep the new version until this date (ISO 8601, e.g. 2027-01-31 or 2027-01-31T12:00:00Z). Requires --retention-mode
+            helpText: Retain until this ISO 8601 date. Requires --retention-mode
+          - name: retain-days
+            description: Keep the new version for this many days from now. Requires --retention-mode
+            helpText: Retain for this many days. Requires --retention-mode
+          - name: legal-hold
+            description: Place a legal hold on the new version. It stays until turned off with "tigris objects set-legal-hold". Requires Object Lock on the bucket
+            helpText: Place a legal hold on the new version
+            type: flag
+          - *yes_argument
           - name: format
             description: Output format
             options: [json, table, xml]
@@ -2040,6 +2160,7 @@ commands:
           - "tigris objects delete my-bucket file-a.txt,file-b.txt --yes"
           - "tigris objects delete my-bucket old-file.txt --version-id abc123 --yes"
           - "tigris objects delete my-bucket old-file.txt --all-versions --yes"
+          - "tigris objects delete my-bucket old-file.txt --version-id abc123 --bypass-governance --yes"
         messages:
           onStart: "Deleting object..."
           onSuccess: "Object '{{key}}' deleted successfully"
@@ -2069,6 +2190,10 @@ commands:
           - name: all-versions
             description: Hard-delete every version and delete marker for the given key(s). Mutually exclusive with --version-id
             helpText: Hard-delete every version and delete marker. Excludes --version-id
+            type: flag
+          - name: bypass-governance
+            description: Delete versions under GOVERNANCE retention before their date. Needs the s3:BypassGovernanceRetention permission; without it the delete is refused. Has no effect on legal holds or COMPLIANCE retention. Requires --version-id or --all-versions
+            helpText: Delete versions under governance retention (needs bypass permission)
             type: flag
           - name: force
             type: flag
@@ -2138,8 +2263,8 @@ commands:
       # info
       - name: info
         group: Basics
-        description: Show metadata for an object (content type, size, modified date)
-        helpText: Show an object's content type, size, and modified date
+        description: Show metadata for an object (content type, size, modified date, and on Object Lock buckets its retention and legal hold)
+        helpText: Show an object's metadata and lock state
         alias: i
         examples:
           - "tigris objects info my-bucket report.pdf"
@@ -2167,6 +2292,99 @@ commands:
             alias: snapshot
           - name: version-id
             description: Object version id (requires bucket versioning). Omit to read the latest version
+      # set-retention
+      - name: set-retention
+        group: Object Lock
+        description: Set or extend the retention of an object version on an Object Lock bucket. Without --version-id it acts on the current version. Shortening a GOVERNANCE retention or changing its mode needs --bypass-governance. COMPLIANCE retention can only be extended, never shortened or removed, so it asks for confirmation
+        helpText: Set or extend an object version's retention
+        alias: sr
+        examples:
+          - "tigris objects set-retention my-bucket report.pdf --mode governance --days 30"
+          - "tigris objects set-retention t3://my-bucket/report.pdf --mode governance --until 2027-01-31"
+          - "tigris objects set-retention my-bucket report.pdf --version-id abc123 --mode compliance --until 2030-01-01 --yes"
+          - "tigris objects set-retention my-bucket report.pdf --mode governance --days 1 --bypass-governance"
+        messages:
+          onStart: "Setting retention..."
+          onSuccess: "'{{key}}' retained in {{mode}} mode until {{until}}"
+          onFailure: "Failed to set retention"
+        arguments:
+          - *yes_argument
+          - name: bucket
+            type: positional
+            required: true
+            description: Name of the bucket, or a full path (t3://bucket/key)
+            examples:
+              - my-bucket
+              - t3://my-bucket/report.pdf
+          - name: key
+            type: positional
+            description: Key of the object (omit if bucket contains the full path)
+            examples:
+              - report.pdf
+          - name: mode
+            description: Retention mode. "governance" can be lifted early by callers with the s3:BypassGovernanceRetention permission; "compliance" cannot be lifted by anyone
+            helpText: Retention mode (governance or compliance)
+            alias: m
+            required: true
+            options: [governance, compliance]
+          - name: until
+            description: Keep the version until this date (ISO 8601, e.g. 2027-01-31 or 2027-01-31T12:00:00Z). Mutually exclusive with --days
+            helpText: Retain until this ISO 8601 date
+            alias: u
+          - name: days
+            description: Keep the version for this many days from now. Mutually exclusive with --until
+            helpText: Retain for this many days from now
+            alias: d
+          - name: version-id
+            description: Object version to lock. Omit to lock the current version
+            helpText: Object version to lock. Omit for the current version
+          - name: bypass-governance
+            description: Allow shortening a GOVERNANCE retention or changing its mode. Needs the s3:BypassGovernanceRetention permission
+            helpText: Shorten or change a governance retention (needs bypass permission)
+            type: flag
+          - name: format
+            description: Output format
+            options: [json, table, xml]
+            default: table
+      # set-legal-hold
+      - name: set-legal-hold
+        group: Object Lock
+        description: Turn the legal hold on an object version on or off. A held version cannot be deleted until the hold is off, regardless of its retention. Without --version-id it acts on the current version
+        helpText: Turn an object version's legal hold on or off
+        alias: lh
+        examples:
+          - "tigris objects set-legal-hold my-bucket report.pdf on"
+          - "tigris objects set-legal-hold t3://my-bucket/report.pdf off"
+          - "tigris objects set-legal-hold my-bucket report.pdf on --version-id abc123"
+        messages:
+          onStart: "Updating legal hold..."
+          onSuccess: "Legal hold on '{{key}}' set to {{status}}"
+          onFailure: "Failed to update legal hold"
+        arguments:
+          - name: bucket
+            type: positional
+            required: true
+            description: Name of the bucket, or a full path (t3://bucket/key)
+            examples:
+              - my-bucket
+              - t3://my-bucket/report.pdf
+          - name: key
+            type: positional
+            description: Key of the object (omit if bucket contains the full path)
+            examples:
+              - report.pdf
+          - name: status
+            type: positional
+            description: Legal hold status (on or off)
+            helpText: Legal hold status
+            options: ["on", "off"]
+          - name: version-id
+            description: Object version to update. Omit to update the current version
+            helpText: Object version to update. Omit for the current version
+          - name: format
+            description: Output format
+            options: [json, table, xml]
+            default: table
       # restore
       - name: restore
         group: Archive
