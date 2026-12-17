@@ -784,11 +784,11 @@ has Object Lock — it returns an error rather than enabling the lock for you.
 ```ts
 await setBucketDefaultRetention('my-bucket', { mode: 'GOVERNANCE', days: 30 });
 
-// Remove the default
-await setBucketDefaultRetention('my-bucket', null);
-
 const { data } = await getBucketObjectLock('my-bucket');
 // { enabled: true, defaultRetention: { mode: 'GOVERNANCE', days: 30 } }
+
+// Remove the default; the bucket then reads as { enabled: true }
+await setBucketDefaultRetention('my-bucket', null);
 ```
 
 A bucket without Object Lock reads as `{ enabled: false }`.
