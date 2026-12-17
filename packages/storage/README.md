@@ -767,7 +767,11 @@ await enableBucketObjectLock('my-bucket');
 ```
 
 `enableBucketObjectLock` does nothing on a bucket that already has Object
-Lock, so it never drops an existing default retention.
+Lock, so it never drops an existing default retention. It checks first and then
+writes, and the write can't be made conditional. If another caller enables the
+lock and sets a default in between, this write removes that default. Don't run
+`enableBucketObjectLock` at the same time as `setBucketDefaultRetention` on the
+same bucket.
 
 ### Default retention
 

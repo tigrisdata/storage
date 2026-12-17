@@ -193,6 +193,11 @@ export type EnableBucketObjectLockResponse = {
  *   a shadow (migration) bucket.
  * - A bucket that already has Object Lock is left alone, so its default
  *   retention is kept. Set the default with `setBucketDefaultRetention`.
+ * - The check and the write are separate requests, and S3's
+ *   PutObjectLockConfiguration has no conditional form. If another caller
+ *   enables the lock and sets a default in between, this write removes that
+ *   default. Don't run it at the same time as `setBucketDefaultRetention` on
+ *   the same bucket.
  */
 export async function enableBucketObjectLock(
   bucketName: string,

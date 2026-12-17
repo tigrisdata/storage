@@ -52,7 +52,7 @@ export default async function setRetention(options: Record<string, unknown>) {
       force
     );
     if (!confirmed) {
-      console.log('Aborted');
+      if (format !== 'json') console.log('Aborted');
       return;
     }
   }

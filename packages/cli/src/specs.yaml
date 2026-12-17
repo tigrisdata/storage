@@ -2134,7 +2134,7 @@ commands:
             helpText: Lock the new version (governance or compliance)
             options: [governance, compliance]
           - name: retain-until
-            description: Keep the new version until this date (ISO 8601, e.g. 2027-01-31 or 2027-01-31T12:00:00Z). Requires --retention-mode
+            description: Keep the new version until this date (ISO 8601, e.g. 2027-01-31, read as midnight UTC, or 2027-01-31T12:00:00Z). Requires --retention-mode
             helpText: Retain until this ISO 8601 date. Requires --retention-mode
           - name: retain-days
             description: Keep the new version for this many days from now. Requires --retention-mode
@@ -2328,7 +2328,7 @@ commands:
             required: true
             options: [governance, compliance]
           - name: until
-            description: Keep the version until this date (ISO 8601, e.g. 2027-01-31 or 2027-01-31T12:00:00Z). Mutually exclusive with --days
+            description: Keep the version until this date (ISO 8601, e.g. 2027-01-31, read as midnight UTC, or 2027-01-31T12:00:00Z). Mutually exclusive with --days
             helpText: Retain until this ISO 8601 date
             alias: u
           - name: days

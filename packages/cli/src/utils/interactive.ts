@@ -19,9 +19,11 @@ export function requireInteractive(hint: string): void {
  * Returns true only if the user types "y" (case-insensitive).
  */
 export async function confirm(message: string): Promise<boolean> {
+  // The question goes to stderr so stdout carries only the command's result,
+  // which keeps --json output parseable when a prompt is shown.
   const rl = readline.createInterface({
     input: process.stdin,
-    output: process.stdout,
+    output: process.stderr,
   });
 
   return new Promise((resolve) => {

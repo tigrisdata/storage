@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  parseIsoDate,
   parseLockMode,
   parsePositiveInt,
   parseRetention,
@@ -23,13 +24,50 @@ describe('parseLockMode', () => {
 });
 
 describe('parsePositiveInt', () => {
-  it.each(['0', '-1', '1.5', 'abc', '101'])('rejects %s', (value) => {
+  it.each(['0', '-1', '1.5', 'abc', '101', '', '1e2', ' '])(
+    'rejects %j',
+    (value) => {
+      expect(parsePositiveInt(value, 100)).toBeUndefined();
+    }
+  );
+
+  // A bare `--days` / `--years` flag arrives as `true`; Number(true) is 1.
+  it.each([true, false, null, undefined])('rejects %s', (value) => {
     expect(parsePositiveInt(value, 100)).toBeUndefined();
   });
 
   it('accepts the bounds', () => {
     expect(parsePositiveInt('1', 100)).toBe(1);
     expect(parsePositiveInt(100, 100)).toBe(100);
+  });
+});
+
+describe('parseIsoDate', () => {
+  it.each([
+    ['2027-01-31', '2027-01-31T00:00:00.000Z'],
+    ['2028-02-29', '2028-02-29T00:00:00.000Z'],
+    ['2027-01-31T12:30:00Z', '2027-01-31T12:30:00.000Z'],
+    ['2027-01-31T12:30Z', '2027-01-31T12:30:00.000Z'],
+    ['2027-01-31T12:30:00.250Z', '2027-01-31T12:30:00.250Z'],
+    ['2027-01-31T12:30:00+02:00', '2027-01-31T10:30:00.000Z'],
+  ])('parses %s', (input, iso) => {
+    expect(parseIsoDate(input)?.toISOString()).toBe(iso);
+  });
+
+  it.each([
+    '2027-02-30',
+    '2027-02-29',
+    '2027-13-01',
+    '2027-04-31',
+    '01/02/2030',
+    '2030-1-5',
+    'March 3 2030',
+    '2027-01-31T12:00:00',
+    '2027-01-31T24:00:00Z',
+    '2027-01-31T12:60:00Z',
+    '',
+  ])('rejects %j', (input) => {
+    expect(parseIsoDate(input)).toBeUndefined();
   });
 });
 
@@ -75,6 +113,9 @@ describe('parseRetention', () => {
       'exactly one of --until or --days',
     ],
     [{ mode: 'governance', until: 'tomorrow' }, 'ISO 8601'],
+    [{ mode: 'governance', until: '2030-02-30' }, 'ISO 8601'],
+    [{ mode: 'governance', until: true }, 'ISO 8601'],
+    [{ mode: 'governance', days: true }, 'whole number'],
     [{ mode: 'governance', until: '2025-01-01' }, 'in the future'],
     [{ mode: 'governance', days: '0' }, 'whole number'],
   ])('rejects %o', (input, message) => {

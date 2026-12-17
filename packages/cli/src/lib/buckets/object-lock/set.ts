@@ -67,7 +67,7 @@ export default async function set(options: Record<string, unknown>) {
       }
       defaultRetention = { mode, days };
     } else {
-      const years = parsePositiveInt(yearsArg as string | number, 100);
+      const years = parsePositiveInt(yearsArg, 100);
       if (years === undefined) {
         failWithError(
           context,
@@ -98,12 +98,16 @@ export default async function set(options: Record<string, unknown>) {
   }
 
   if (defaultRetention?.mode === 'COMPLIANCE') {
+    const period =
+      defaultRetention.days !== undefined
+        ? `${defaultRetention.days} day(s)`
+        : `${defaultRetention.years} year(s)`;
     const confirmed = await confirmCompliance(
-      `Every new version written to '${name}' will be locked`,
+      `Every new version written to '${name}' will be locked for ${period}`,
       force
     );
     if (!confirmed) {
-      console.log('Aborted');
+      if (format !== 'json') console.log('Aborted');
       return;
     }
   }

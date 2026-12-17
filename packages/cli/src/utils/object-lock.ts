@@ -9,13 +9,63 @@ export function parseLockMode(value: string): ObjectLockMode | undefined {
   return upper === 'GOVERNANCE' || upper === 'COMPLIANCE' ? upper : undefined;
 }
 
-/** Parse a whole number of at least 1 and at most `max`. */
+/**
+ * Parse a whole number of at least 1 and at most `max`. Anything that is not a
+ * number or a string of digits fails. A bare `[value]` flag such as `--days`
+ * arrives as `true`, and `Number(true)` would otherwise read as 1.
+ */
 export function parsePositiveInt(
-  value: string | number,
+  value: unknown,
   max: number
 ): number | undefined {
-  const n = Number(value);
+  let n: number;
+  if (typeof value === 'number') {
+    n = value;
+  } else if (typeof value === 'string' && /^\d+$/.test(value.trim())) {
+    n = Number(value.trim());
+  } else {
+    return undefined;
+  }
   return Number.isInteger(n) && n >= 1 && n <= max ? n : undefined;
+}
+
+const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
+const ISO_DATE_TIME =
+  /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2})(?:\.\d{1,9})?)?(Z|[+-]\d{2}:\d{2})$/;
+
+/**
+ * Parse a strict ISO 8601 date (`2027-01-31`, read as midnight UTC) or a date
+ * and time with `Z` or an offset (`2027-01-31T12:00:00Z`). Anything else, or a
+ * day that does not exist such as `2027-02-30`, gives `undefined`. `new Date`
+ * alone would accept other formats and roll impossible days into the next
+ * month.
+ */
+export function parseIsoDate(value: string): Date | undefined {
+  const input = value.trim();
+  const match = ISO_DATE.exec(input) ?? ISO_DATE_TIME.exec(input);
+  if (!match) return undefined;
+
+  const [, year, month, day, hour = '0', minute = '0', second = '0'] = match;
+  const y = Number(year);
+  const mo = Number(month);
+  const d = Number(day);
+
+  // Date.UTC rolls an out-of-range day into the next month; reading the parts
+  // back catches it.
+  const calendar = new Date(Date.UTC(y, mo - 1, d));
+  if (
+    calendar.getUTCFullYear() !== y ||
+    calendar.getUTCMonth() !== mo - 1 ||
+    calendar.getUTCDate() !== d ||
+    Number(hour) > 23 ||
+    Number(minute) > 59 ||
+    Number(second) > 59
+  ) {
+    return undefined;
+  }
+
+  const date = new Date(ISO_DATE.test(input) ? `${input}T00:00:00Z` : input);
+  return Number.isNaN(date.getTime()) ? undefined : date;
 }
 
 /**
@@ -25,8 +75,8 @@ export function parsePositiveInt(
  */
 export function parseRetention(input: {
   mode: string | undefined;
-  until: string | undefined;
-  days: string | number | undefined;
+  until: unknown;
+  days: unknown;
   flags: { mode: string; until: string; days: string };
   now?: Date;
 }): { retention: ObjectRetention } | { error: string } {
@@ -54,7 +104,7 @@ export function parseRetention(input: {
   let retainUntil: Date;
 
   if (hasDays) {
-    const days = parsePositiveInt(input.days as string | number, 36_500);
+    const days = parsePositiveInt(input.days, 36_500);
     if (days === undefined) {
       return {
         error: `${flags.days} must be a whole number between 1 and 36500`,
@@ -62,12 +112,14 @@ export function parseRetention(input: {
     }
     retainUntil = new Date(now.getTime() + days * DAY_MS);
   } else {
-    retainUntil = new Date(input.until as string);
-    if (Number.isNaN(retainUntil.getTime())) {
+    const parsed =
+      typeof input.until === 'string' ? parseIsoDate(input.until) : undefined;
+    if (!parsed) {
       return {
-        error: `${flags.until} must be an ISO 8601 date (e.g. 2027-01-31 or 2027-01-31T12:00:00Z)`,
+        error: `${flags.until} must be an ISO 8601 date (e.g. 2027-01-31, read as midnight UTC, or 2027-01-31T12:00:00Z)`,
       };
     }
+    retainUntil = parsed;
     if (retainUntil.getTime() <= now.getTime()) {
       return { error: `${flags.until} must be in the future` };
     }

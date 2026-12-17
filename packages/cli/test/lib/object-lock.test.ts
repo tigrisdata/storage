@@ -3,6 +3,13 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as YAML from 'yaml';
 
+// Keep requireInteractive real; let tests answer the prompt.
+const confirmMock = vi.hoisted(() => vi.fn(async () => false));
+vi.mock('../../src/utils/interactive.js', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../src/utils/interactive.js')>()),
+  confirm: confirmMock,
+}));
+
 vi.mock('@auth/provider.js', () => ({
   getStorageConfig: vi.fn(async () => ({ endpoint: 'https://t3.example' })),
 }));
@@ -44,11 +51,15 @@ setSpecs(
 class ExitSignal extends Error {}
 
 let stderr: string[];
+let stdout: string[];
 
 beforeEach(() => {
   vi.clearAllMocks();
   stderr = [];
-  vi.spyOn(console, 'log').mockImplementation(() => {});
+  stdout = [];
+  vi.spyOn(console, 'log').mockImplementation((...args) => {
+    stdout.push(args.join(' '));
+  });
   vi.spyOn(console, 'error').mockImplementation((...args) => {
     stderr.push(args.join(' '));
   });
@@ -152,10 +163,32 @@ describe('buckets object-lock set', () => {
     [{ mode: 'governance', years: '101' }, 'between 1 and 100'],
     [{ mode: 'none', days: '1' }, 'cannot be used with --mode none'],
     [{ mode: 'forever', days: '1' }, '--mode must be'],
+    // Bare `[value]` flags arrive as `true`.
+    [{ mode: 'compliance', years: true, yes: true }, 'between 1 and 100'],
+    [{ mode: 'governance', days: true }, 'between 1 and 36500'],
   ])('rejects %o', async (opts, message) => {
     await swallowExit(setDefault({ name: 'b', ...opts }));
     expect(setBucketDefaultRetention).not.toHaveBeenCalled();
     expect(stderr.join('\n')).toContain(message);
+  });
+});
+
+describe('buckets object-lock set compliance prompt', () => {
+  it('shows the period and stays quiet on decline with --json', async () => {
+    const tty = process.stdin.isTTY;
+    process.stdin.isTTY = true;
+    try {
+      await swallowExit(
+        setDefault({ name: 'b', mode: 'compliance', years: '7', json: true })
+      );
+    } finally {
+      process.stdin.isTTY = tty;
+    }
+    expect(confirmMock).toHaveBeenCalledWith(
+      expect.stringContaining('locked for 7 year(s)')
+    );
+    expect(setBucketDefaultRetention).not.toHaveBeenCalled();
+    expect(stdout).toEqual([]);
   });
 });
 

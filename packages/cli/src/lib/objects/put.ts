@@ -91,7 +91,7 @@ export default async function putObject(options: Record<string, unknown>) {
       force
     );
     if (!confirmed) {
-      console.log('Aborted');
+      if (format !== 'json') console.log('Aborted');
       return;
     }
   }

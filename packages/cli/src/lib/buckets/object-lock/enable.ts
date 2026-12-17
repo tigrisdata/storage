@@ -47,7 +47,7 @@ export default async function enable(options: Record<string, unknown>) {
       `Enable Object Lock on '${name}'? It cannot be disabled afterwards.`
     );
     if (!confirmed) {
-      console.log('Aborted');
+      if (format !== 'json') console.log('Aborted');
       return;
     }
   }
