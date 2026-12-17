@@ -90,11 +90,7 @@ function isEnvTruthy(raw: string | undefined): boolean {
 }
 
 export type TelemetryDisabledReason =
-  | 'TIGRIS_NO_TELEMETRY'
-  | 'DO_NOT_TRACK'
-  | 'opt-out'
-  | 'development'
-  | 'test';
+  'TIGRIS_NO_TELEMETRY' | 'DO_NOT_TRACK' | 'opt-out' | 'development' | 'test';
 
 /**
  * Why telemetry is off, or null when it is on. Surfaced by

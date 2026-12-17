@@ -7,11 +7,7 @@ import type {
 export type { UploadOptions, UploadProgress, UploadResponse };
 
 export type UploadStatus =
-  | 'idle'
-  | 'pending'
-  | 'uploading'
-  | 'success'
-  | 'error';
+  'idle' | 'pending' | 'uploading' | 'success' | 'error';
 
 export interface FileUploadState {
   file: File;

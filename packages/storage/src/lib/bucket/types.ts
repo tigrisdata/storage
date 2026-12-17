@@ -14,10 +14,7 @@ export const singleOrDualRegions = [
 ] as const;
 
 export type StorageClass =
-  | 'STANDARD'
-  | 'STANDARD_IA'
-  | 'GLACIER'
-  | 'GLACIER_IR';
+  'STANDARD' | 'STANDARD_IA' | 'GLACIER' | 'GLACIER_IR';
 
 export type BucketLocationMulti = (typeof multiRegions)[number];
 
@@ -82,8 +79,7 @@ export type BucketTtl = {
  * recoverable for `retentionDays` (7–90) before they are destroyed.
  */
 export type BucketSoftDelete =
-  | { enabled: true; retentionDays: number }
-  | { enabled: false };
+  { enabled: true; retentionDays: number } | { enabled: false };
 
 export type BucketLifecycleFilter = {
   prefix: string;
