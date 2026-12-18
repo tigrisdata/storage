@@ -1,5 +1,12 @@
 # tigris
 
+## 3.21.0
+
+### Patch Changes
+
+- Updated dependencies [[`0231081`](https://github.com/tigrisdata/storage/commit/0231081c076bee1f8561fae859bcb443a8dc00a8), [`0231081`](https://github.com/tigrisdata/storage/commit/0231081c076bee1f8561fae859bcb443a8dc00a8), [`0231081`](https://github.com/tigrisdata/storage/commit/0231081c076bee1f8561fae859bcb443a8dc00a8)]:
+  - @tigrisdata/cli@3.21.0
+
 ## 3.20.1
 
 ### Patch Changes
