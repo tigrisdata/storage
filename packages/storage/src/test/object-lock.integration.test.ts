@@ -68,18 +68,28 @@ async function waitForLock(
  */
 async function emptyBucket(bucket: string) {
   const bucketConfig = { ...config, bucket };
+  const deleteRounds = 5;
+  let problem = 'listing never succeeded';
 
-  for (let round = 0; round < 5; round++) {
+  // One listing more than delete rounds, so the result of the last round's
+  // deletes is checked before giving up.
+  for (let round = 0; round <= deleteRounds; round++) {
+    if (round > 0) await sleep(1000);
+
     // Restart from the top each round: deleting while paging moves the
     // markers, and a listing can briefly still show deleted versions.
     const { data, error } = await listVersions({ config: bucketConfig });
     if (error) {
-      await sleep(1000);
+      problem = error.message;
       continue;
     }
     if (data.versions.length === 0 && data.deleteMarkers.length === 0) {
       return;
     }
+    problem = `still holds ${[...data.versions, ...data.deleteMarkers]
+      .map((v) => `${v.name}@${v.versionId}`)
+      .join(', ')}`;
+    if (round === deleteRounds) break;
 
     for (const version of data.versions) {
       await setObjectLegalHold(version.name, false, {
@@ -98,20 +108,9 @@ async function emptyBucket(bucket: string) {
         config: bucketConfig,
       });
     }
-    await sleep(1000);
   }
 
-  const { data, error } = await listVersions({ config: bucketConfig });
-  const left = data
-    ? [...data.versions, ...data.deleteMarkers].map(
-        (v) => `${v.name}@${v.versionId}`
-      )
-    : [];
-  throw new Error(
-    `Could not empty test bucket ${bucket}: ${
-      error ? error.message : `still holds ${left.join(', ')}`
-    }`
-  );
+  throw new Error(`Could not empty test bucket ${bucket}: ${problem}`);
 }
 
 /**
@@ -172,8 +171,14 @@ describe.skipIf(skipTests)('Object Lock Integration Tests', () => {
     // Clean up every bucket even if one fails, then report all failures.
     const failures: string[] = [];
     for (const bucket of buckets) {
+      // Try removal even if emptying failed: a bucket without Object Lock
+      // can still be force-removed with versions in it.
       try {
         await emptyBucket(bucket);
+      } catch (error) {
+        failures.push((error as Error).message);
+      }
+      try {
         await removeBucketWithRetry(bucket);
       } catch (error) {
         failures.push((error as Error).message);
