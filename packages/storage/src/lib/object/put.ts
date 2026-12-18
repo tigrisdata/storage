@@ -7,6 +7,7 @@ import { createTigrisClient } from '../tigris-client';
 import type { TigrisStorageConfig, TigrisStorageResponse } from '../types';
 import { addRandomSuffix } from '../utils';
 import { head } from './head';
+import { type ObjectRetention, validateRetention } from './lock';
 import { FILE_EXISTS_ERROR_MESSAGE, isPreconditionFailed } from './overwrite';
 
 export type PutOnUploadProgress = ({
@@ -34,6 +35,19 @@ export type PutOptions = {
    */
   cacheControl?: string;
   metadata?: Record<string, string>;
+  /**
+   * Lock the new version until `retention.retainUntil`, overriding the
+   * bucket's default retention. The bucket must have Object Lock enabled and
+   * the caller needs `s3:PutObjectRetention`. A `COMPLIANCE` retention cannot
+   * be shortened or removed by anyone.
+   */
+  retention?: ObjectRetention;
+  /**
+   * Place a legal hold on the new version. It stays until turned off with
+   * `setObjectLegalHold`. The bucket must have Object Lock enabled and the
+   * caller needs `s3:PutObjectLegalHold`.
+   */
+  legalHold?: boolean;
   multipart?: boolean;
   partSize?: number;
   queueSize?: number;
@@ -52,6 +66,8 @@ export type PutResponse = {
   path: string;
   size: number;
   url: string;
+  /** Version id of the new version, on a bucket that keeps versions. */
+  versionId?: string;
 };
 
 export async function put(
@@ -64,6 +80,13 @@ export async function put(
 
   if (error) {
     return { error };
+  }
+
+  if (options?.retention) {
+    const invalid = validateRetention(options.retention);
+    if (invalid) {
+      return { error: new Error(invalid) };
+    }
   }
 
   if (options?.addRandomSuffix) {
@@ -106,6 +129,17 @@ export async function put(
       // lib-storage copies these params into both PutObject and
       // CompleteMultipartUpload, so the condition holds at any size.
       ...(allowOverwrite ? {} : { IfNoneMatch: '*' }),
+      // Also copied into CreateMultipartUpload, which is where S3 takes the
+      // lock for a multipart write.
+      ...(options?.retention
+        ? {
+            ObjectLockMode: options.retention.mode,
+            ObjectLockRetainUntilDate: options.retention.retainUntil,
+          }
+        : {}),
+      ...(options?.legalHold !== undefined
+        ? { ObjectLockLegalHoldStatus: options.legalHold ? 'ON' : 'OFF' }
+        : {}),
     },
     partSize: options?.partSize ?? (options?.multipart ? 1024 * 1024 * 5 : 0),
     queueSize: options?.queueSize,
@@ -137,9 +171,11 @@ export async function put(
   });
 
   let etag = '';
+  let versionId: string | undefined;
   try {
     const result = await upload.done();
     etag = result.ETag ?? '';
+    versionId = result.VersionId;
   } catch (error) {
     if (!allowOverwrite && isPreconditionFailed(error)) {
       return { error: new Error(FILE_EXISTS_ERROR_MESSAGE) };
@@ -198,6 +234,7 @@ export async function put(
       size: contentSize,
       path,
       url: signedUrl,
+      ...(versionId ? { versionId } : {}),
     },
   };
 }

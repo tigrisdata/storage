@@ -38,11 +38,20 @@ export type CreateBucketOptions = {
    * immediately after `createBucket` returns is deleted for good.
    */
   softDelete?: BucketSoftDelete;
+  /**
+   * Create the bucket with Object Lock, so object versions can be protected
+   * by a retention or legal hold. Tigris turns on snapshots for the bucket
+   * too. Once enabled, Object Lock cannot be disabled, and it cannot be used
+   * with `sourceBucketName` (a fork). Set a default retention afterwards with
+   * `setBucketDefaultRetention`.
+   */
+  enableObjectLock?: boolean;
   config?: Omit<TigrisStorageConfig, 'bucket'>;
 };
 
 export type CreateBucketResponse = {
   isSnapshotEnabled: boolean;
+  isObjectLockEnabled: boolean;
   hasForks: boolean;
   sourceBucketName?: string;
   sourceBucketSnapshot?: string;
@@ -85,6 +94,12 @@ export async function createBucket(
     };
   }
 
+  if (options?.enableObjectLock && options.sourceBucketName) {
+    return {
+      error: new Error('Object Lock cannot be enabled on a fork'),
+    };
+  }
+
   if (options?.softDelete?.enabled) {
     const { retentionDays } = options.softDelete;
     if (
@@ -106,6 +121,10 @@ export async function createBucket(
 
   if (options?.access === 'public') {
     command.input.ACL = 'public-read';
+  }
+
+  if (options?.enableObjectLock) {
+    command.input.ObjectLockEnabledForBucket = true;
   }
 
   command.middlewareStack.add(
@@ -210,7 +229,10 @@ export async function createBucket(
 
         return {
           data: {
-            isSnapshotEnabled: !!options?.enableSnapshot,
+            // Object Lock turns snapshots on along with it.
+            isSnapshotEnabled:
+              !!options?.enableSnapshot || !!options?.enableObjectLock,
+            isObjectLockEnabled: !!options?.enableObjectLock,
             hasForks: false,
             ...(options?.sourceBucketName
               ? { sourceBucketName: options?.sourceBucketName }

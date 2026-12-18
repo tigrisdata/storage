@@ -644,6 +644,7 @@ Create, inspect, update, and delete buckets. Buckets are top-level containers th
 | `tigris buckets set-migration`     | Configure data migration from an external S3-compatible source bucket. Tigris will pull objects on demand from the source                                                                                                        |
 | `tigris buckets migrate`           | Actively migrate all objects from a shadow bucket to Tigris by scheduling server-side migration for unmigrated objects                                                                                                           |
 | `tigris buckets lifecycle` (lc)    | Manage bucket lifecycle rules. Each rule combines an optional storage-class transition and/or expiration (TTL), scoped to an optional key prefix                                                                                 |
+| `tigris buckets object-lock` (ol)  | Manage Object Lock on a bucket. Object Lock protects object versions from deletion with a retention date or a legal hold. Once enabled it cannot be disabled                                                                     |
 | `tigris buckets set-notifications` | Configure object event notifications on a bucket. Sends webhook requests to a URL when objects are created, updated, or deleted                                                                                                  |
 | `tigris buckets set-cors`          | Configure CORS rules on a bucket. Each invocation adds a rule unless --override or --reset is used                                                                                                                               |
 | `tigris buckets share`             | Share a bucket with your whole organization, specific teams, or specific users. Existing shares are kept unless --override or --reset is used                                                                                    |
@@ -685,20 +686,21 @@ Create a new bucket with optional access, tier, and location settings
 tigris buckets create [name] [flags]
 ```
 
-| Flag                              | Description                                                                                                                                                                             |
-| --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `-a, --access`                    | Access level (default: private)                                                                                                                                                         |
-| `--public`                        | Shorthand for --access public                                                                                                                                                           |
-| `-s, --enable-snapshots`          | Enable snapshots for the bucket (default: false)                                                                                                                                        |
-| `--allow-object-acl`              | Allow per-object ACLs on the bucket (default: false)                                                                                                                                    |
-| `--enable-directory-listing`      | Enable directory listing, relevant for public buckets (default: false)                                                                                                                  |
-| `--global-user-metadata`          | Replicate object user metadata to every region so metadata listings work from anywhere. Cannot be changed after creation (default: false)                                               |
-| `--soft-delete`                   | Enable soft delete so deleted objects can be recovered within the retention window. Requires --retention-days. Change it later with "tigris buckets set --soft-delete" (default: false) |
-| `--retention-days`                | Number of days (7-90) to retain soft-deleted objects. Requires --soft-delete                                                                                                            |
-| `-t, --default-tier`              | Choose the default tier for the bucket (default: STANDARD)                                                                                                                              |
-| `-l, --locations`                 | Location for the bucket (default: global)                                                                                                                                               |
-| `-fork, --fork-of`                | Create this bucket as a fork (copy-on-write clone) of the named source bucket                                                                                                           |
-| `-source-snap, --source-snapshot` | Fork from a specific snapshot of the source bucket. Accepts a snapshot version string or any UNIX nanosecond-precision timestamp (e.g. 1765889000501544464). Requires --fork-of         |
+| Flag                              | Description                                                                                                                                                                                                                                      |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `-a, --access`                    | Access level (default: private)                                                                                                                                                                                                                  |
+| `--public`                        | Shorthand for --access public                                                                                                                                                                                                                    |
+| `-s, --enable-snapshots`          | Enable snapshots for the bucket (default: false)                                                                                                                                                                                                 |
+| `--allow-object-acl`              | Allow per-object ACLs on the bucket (default: false)                                                                                                                                                                                             |
+| `--enable-directory-listing`      | Enable directory listing, relevant for public buckets (default: false)                                                                                                                                                                           |
+| `--global-user-metadata`          | Replicate object user metadata to every region so metadata listings work from anywhere. Cannot be changed after creation (default: false)                                                                                                        |
+| `--soft-delete`                   | Enable soft delete so deleted objects can be recovered within the retention window. Requires --retention-days. Change it later with "tigris buckets set --soft-delete" (default: false)                                                          |
+| `--retention-days`                | Number of days (7-90) to retain soft-deleted objects. Requires --soft-delete                                                                                                                                                                     |
+| `--enable-object-lock`            | Enable Object Lock so object versions can be protected by a retention or legal hold. Also enables snapshots. Cannot be disabled later or combined with --fork-of. Set a default retention with "tigris buckets object-lock set" (default: false) |
+| `-t, --default-tier`              | Choose the default tier for the bucket (default: STANDARD)                                                                                                                                                                                       |
+| `-l, --locations`                 | Location for the bucket (default: global)                                                                                                                                                                                                        |
+| `-fork, --fork-of`                | Create this bucket as a fork (copy-on-write clone) of the named source bucket                                                                                                                                                                    |
+| `-source-snap, --source-snapshot` | Fork from a specific snapshot of the source bucket. Accepts a snapshot version string or any UNIX nanosecond-precision timestamp (e.g. 1765889000501544464). Requires --fork-of                                                                  |
 
 **Examples:**
 
@@ -710,6 +712,7 @@ tigris buckets create my-bucket --allow-object-acl
 tigris buckets create my-bucket --public --enable-directory-listing
 tigris buckets create my-bucket --global-user-metadata
 tigris buckets create my-bucket --soft-delete --retention-days 30
+tigris buckets create my-bucket --enable-object-lock
 tigris buckets create my-fork --fork-of my-bucket
 tigris buckets create my-fork --fork-of my-bucket --source-snapshot 1765889000501544464
 ```
@@ -1041,6 +1044,79 @@ tigris buckets lifecycle edit my-bucket abc123 --expire-days 90
 tigris buckets lifecycle edit my-bucket abc123 --enable
 ```
 
+#### `tigris buckets object-lock` (ol)
+
+Manage Object Lock on a bucket. Object Lock protects object versions from deletion with a retention date or a legal hold. Once enabled it cannot be disabled
+
+| Command                                 | Description                                                                                                                                                                                                                                                                                                                              |
+| --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tigris buckets object-lock get` (g)    | Show whether Object Lock is enabled on a bucket and its default retention                                                                                                                                                                                                                                                                |
+| `tigris buckets object-lock enable` (e) | Enable Object Lock on an existing bucket. The bucket must have snapshots enabled first ("tigris buckets enable-snapshots"), and cannot be a fork, have merge sources, or use data migration. Object Lock cannot be disabled afterwards. Does nothing if it is already enabled                                                            |
+| `tigris buckets object-lock set` (s)    | Set or remove the default retention applied to every new object version. Versions written before keep their retention. The bucket must already have Object Lock ("tigris buckets object-lock enable"). A change takes a few seconds to apply. COMPLIANCE retention cannot be shortened or removed by anyone, so it asks for confirmation |
+
+##### `tigris buckets object-lock get` (g)
+
+Show whether Object Lock is enabled on a bucket and its default retention
+
+```
+tigris buckets object-lock get <name> [flags]
+```
+
+| Flag       | Description                    |
+| ---------- | ------------------------------ |
+| `--format` | Output format (default: table) |
+
+**Examples:**
+
+```bash
+tigris buckets object-lock get my-bucket
+tigris buckets object-lock get my-bucket --json
+```
+
+##### `tigris buckets object-lock enable` (e)
+
+Enable Object Lock on an existing bucket. The bucket must have snapshots enabled first ("tigris buckets enable-snapshots"), and cannot be a fork, have merge sources, or use data migration. Object Lock cannot be disabled afterwards. Does nothing if it is already enabled
+
+```
+tigris buckets object-lock enable <name> [flags]
+```
+
+| Flag        | Description                    |
+| ----------- | ------------------------------ |
+| `-y, --yes` | Skip confirmation prompts      |
+| `--format`  | Output format (default: table) |
+
+**Examples:**
+
+```bash
+tigris buckets object-lock enable my-bucket
+tigris buckets object-lock enable my-bucket --yes
+```
+
+##### `tigris buckets object-lock set` (s)
+
+Set or remove the default retention applied to every new object version. Versions written before keep their retention. The bucket must already have Object Lock ("tigris buckets object-lock enable"). A change takes a few seconds to apply. COMPLIANCE retention cannot be shortened or removed by anyone, so it asks for confirmation
+
+```
+tigris buckets object-lock set <name> [flags]
+```
+
+| Flag         | Description                                                                                                                                                                                                       |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `-y, --yes`  | Skip confirmation prompts                                                                                                                                                                                         |
+| `-m, --mode` | Retention mode for new versions. "governance" can be lifted early by callers with the s3:BypassGovernanceRetention permission; "compliance" cannot be lifted by anyone; "none" removes the default **(required)** |
+| `-d, --days` | Retain each new version for this many days (1-36500). Mutually exclusive with --years                                                                                                                             |
+| `--years`    | Retain each new version for this many years (1-100). Mutually exclusive with --days                                                                                                                               |
+| `--format`   | Output format (default: table)                                                                                                                                                                                    |
+
+**Examples:**
+
+```bash
+tigris buckets object-lock set my-bucket --mode governance --days 30
+tigris buckets object-lock set my-bucket --mode compliance --years 7 --yes
+tigris buckets object-lock set my-bucket --mode none
+```
+
 #### `tigris buckets set-notifications`
 
 Configure object event notifications on a bucket. Sends webhook requests to a URL when objects are created, updated, or deleted
@@ -1197,20 +1273,22 @@ tigris snapshots delete my-bucket 1765889000501544464,1765889000501544465 --yes
 
 Low-level object operations for listing, downloading, uploading, and deleting individual objects in a bucket
 
-| Command                               | Description                                                                                                                                                                                                                      |
-| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `tigris objects list` (l)             | List objects in a bucket, optionally filtered by a key prefix                                                                                                                                                                    |
-| `tigris objects list-versions` (lv)   | List object versions and delete markers in a bucket (requires bucket versioning), or with --deleted the recoverable versions of soft-deleted objects. Returns both arrays separately to match the S3 ListObjectVersions response |
-| `tigris objects get` (g)              | Download an object by key. Prints to stdout by default, or saves to a file with --output                                                                                                                                         |
-| `tigris objects put` (p)              | Upload a local file — or data piped via stdin — as an object. Content-type is auto-detected from the file extension unless overridden                                                                                            |
-| `tigris objects delete` (d)           | Delete one or more objects by key from the given bucket. On a versioned bucket, the default creates a delete marker; use --version-id or --all-versions to hard-delete versions                                                  |
-| `tigris objects set` (s)              | (Deprecated) Update settings on an existing object such as access level. Use `tigris objects set-access` for ACL changes and `tigris mv` to rename                                                                               |
-| `tigris objects set-access` (sa)      | Set the access level (public or private) on an existing object                                                                                                                                                                   |
-| `tigris objects info` (i)             | Show metadata for an object (content type, size, modified date)                                                                                                                                                                  |
-| `tigris objects restore` (rs)         | Restore an archived object (e.g. one in the GLACIER tier) into an actively-readable copy for a number of days                                                                                                                    |
-| `tigris objects restore-info` (ri)    | Show the restore state of an archived object (archived, in-progress, or restored)                                                                                                                                                |
-| `tigris objects restore-deleted` (rd) | Restore a soft-deleted object within its retention window. List recoverable objects with "tigris objects list --deleted", then pick a version with "tigris objects list-versions --deleted"                                      |
-| `tigris objects purge` (pg)           | Permanently destroy a soft-deleted object version before its retention period expires. This cannot be undone — the version can no longer be restored with "tigris objects restore-deleted"                                       |
+| Command                               | Description                                                                                                                                                                                                                                                                                                          |
+| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tigris objects list` (l)             | List objects in a bucket, optionally filtered by a key prefix                                                                                                                                                                                                                                                        |
+| `tigris objects list-versions` (lv)   | List object versions and delete markers in a bucket (requires bucket versioning), or with --deleted the recoverable versions of soft-deleted objects. Returns both arrays separately to match the S3 ListObjectVersions response                                                                                     |
+| `tigris objects get` (g)              | Download an object by key. Prints to stdout by default, or saves to a file with --output                                                                                                                                                                                                                             |
+| `tigris objects put` (p)              | Upload a local file — or data piped via stdin — as an object. Content-type is auto-detected from the file extension unless overridden                                                                                                                                                                                |
+| `tigris objects delete` (d)           | Delete one or more objects by key from the given bucket. On a versioned bucket, the default creates a delete marker; use --version-id or --all-versions to hard-delete versions                                                                                                                                      |
+| `tigris objects set` (s)              | (Deprecated) Update settings on an existing object such as access level. Use `tigris objects set-access` for ACL changes and `tigris mv` to rename                                                                                                                                                                   |
+| `tigris objects set-access` (sa)      | Set the access level (public or private) on an existing object                                                                                                                                                                                                                                                       |
+| `tigris objects info` (i)             | Show metadata for an object (content type, size, modified date, and on Object Lock buckets its retention and legal hold)                                                                                                                                                                                             |
+| `tigris objects set-retention` (sr)   | Set or extend the retention of an object version on an Object Lock bucket. Without --version-id it acts on the current version. Shortening a GOVERNANCE retention or changing its mode needs --bypass-governance. COMPLIANCE retention can only be extended, never shortened or removed, so it asks for confirmation |
+| `tigris objects set-legal-hold` (lh)  | Turn the legal hold on an object version on or off. A held version cannot be deleted until the hold is off, regardless of its retention. Without --version-id it acts on the current version                                                                                                                         |
+| `tigris objects restore` (rs)         | Restore an archived object (e.g. one in the GLACIER tier) into an actively-readable copy for a number of days                                                                                                                                                                                                        |
+| `tigris objects restore-info` (ri)    | Show the restore state of an archived object (archived, in-progress, or restored)                                                                                                                                                                                                                                    |
+| `tigris objects restore-deleted` (rd) | Restore a soft-deleted object within its retention window. List recoverable objects with "tigris objects list --deleted", then pick a version with "tigris objects list-versions --deleted"                                                                                                                          |
+| `tigris objects purge` (pg)           | Permanently destroy a soft-deleted object version before its retention period expires. This cannot be undone — the version can no longer be restored with "tigris objects restore-deleted"                                                                                                                           |
 
 #### `tigris objects list` (l)
 
@@ -1300,13 +1378,18 @@ Upload a local file — or data piped via stdin — as an object. Content-type i
 tigris objects put <bucket> [key] [file] [flags]
 ```
 
-| Flag                 | Description                                                                                                         |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `-a, --access`       | Access level (default: private)                                                                                     |
-| `-t, --content-type` | Content type (auto-detected from extension if omitted)                                                              |
-| `--cache-control`    | Cache-Control header stored with the object and returned on every read (e.g. "public, max-age=31536000, immutable") |
-| `--no-overwrite`     | Fail instead of replacing the object if the key already exists, including when another upload creates it first      |
-| `--format`           | Output format (default: table)                                                                                      |
+| Flag                 | Description                                                                                                                                                                                                                            |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `-a, --access`       | Access level (default: private)                                                                                                                                                                                                        |
+| `-t, --content-type` | Content type (auto-detected from extension if omitted)                                                                                                                                                                                 |
+| `--cache-control`    | Cache-Control header stored with the object and returned on every read (e.g. "public, max-age=31536000, immutable")                                                                                                                    |
+| `--no-overwrite`     | Fail instead of replacing the object if the key already exists, including when another upload creates it first                                                                                                                         |
+| `--retention-mode`   | Lock the new version with this retention mode, overriding the bucket default. Requires Object Lock on the bucket and --retain-until or --retain-days. COMPLIANCE cannot be shortened or removed by anyone, so it asks for confirmation |
+| `--retain-until`     | Keep the new version until this date (ISO 8601, e.g. 2027-01-31, read as midnight UTC, or 2027-01-31T12:00:00Z). Requires --retention-mode                                                                                             |
+| `--retain-days`      | Keep the new version for this many days from now. Requires --retention-mode                                                                                                                                                            |
+| `--legal-hold`       | Place a legal hold on the new version. It stays until turned off with "tigris objects set-legal-hold". Requires Object Lock on the bucket                                                                                              |
+| `-y, --yes`          | Skip confirmation prompts                                                                                                                                                                                                              |
+| `--format`           | Output format (default: table)                                                                                                                                                                                                         |
 
 **Examples:**
 
@@ -1317,6 +1400,8 @@ tigris objects put my-bucket logo.png ./logo.png --access public --content-type 
 tigris objects put my-bucket app.js ./app.js --cache-control 'public, max-age=31536000, immutable'
 echo 'hello' | tigris objects put t3://my-bucket/hello.txt
 tigris objects put my-bucket report.pdf ./report.pdf --no-overwrite
+tigris objects put my-bucket report.pdf ./report.pdf --retention-mode governance --retain-days 30
+tigris objects put my-bucket evidence.zip ./evidence.zip --legal-hold
 cat report.pdf | tigris objects put my-bucket report.pdf --content-type application/pdf
 ```
 
@@ -1328,12 +1413,13 @@ Delete one or more objects by key from the given bucket. On a versioned bucket, 
 tigris objects delete <bucket> [key] [flags]
 ```
 
-| Flag             | Description                                                                                                                                             |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `-y, --yes`      | Skip confirmation prompts                                                                                                                               |
-| `--version-id`   | Hard-delete a specific object version (requires bucket versioning). Targets a single key. To destroy a soft-deleted version, use "tigris objects purge" |
-| `--all-versions` | Hard-delete every version and delete marker for the given key(s). Mutually exclusive with --version-id                                                  |
-| `--force`        | Skip confirmation prompts (alias for --yes)                                                                                                             |
+| Flag                  | Description                                                                                                                                                                                                                                      |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `-y, --yes`           | Skip confirmation prompts                                                                                                                                                                                                                        |
+| `--version-id`        | Hard-delete a specific object version (requires bucket versioning). Targets a single key. To destroy a soft-deleted version, use "tigris objects purge"                                                                                          |
+| `--all-versions`      | Hard-delete every version and delete marker for the given key(s). Mutually exclusive with --version-id                                                                                                                                           |
+| `--bypass-governance` | Delete versions under GOVERNANCE retention before their date. Needs the s3:BypassGovernanceRetention permission; without it the delete is refused. Has no effect on legal holds or COMPLIANCE retention. Requires --version-id or --all-versions |
+| `--force`             | Skip confirmation prompts (alias for --yes)                                                                                                                                                                                                      |
 
 **Examples:**
 
@@ -1343,6 +1429,7 @@ tigris objects delete t3://my-bucket/old-file.txt --yes
 tigris objects delete my-bucket file-a.txt,file-b.txt --yes
 tigris objects delete my-bucket old-file.txt --version-id abc123 --yes
 tigris objects delete my-bucket old-file.txt --all-versions --yes
+tigris objects delete my-bucket old-file.txt --version-id abc123 --bypass-governance --yes
 ```
 
 #### `tigris objects set` (s)
@@ -1387,7 +1474,7 @@ tigris objects set-access t3://my-bucket/my-file.txt private
 
 #### `tigris objects info` (i)
 
-Show metadata for an object (content type, size, modified date)
+Show metadata for an object (content type, size, modified date, and on Object Lock buckets its retention and legal hold)
 
 ```
 tigris objects info <bucket> [key] [flags]
@@ -1406,6 +1493,54 @@ tigris objects info my-bucket report.pdf
 tigris objects info t3://my-bucket/report.pdf
 tigris objects info my-bucket report.pdf --format json
 tigris objects info my-bucket report.pdf --version-id abc123
+```
+
+#### `tigris objects set-retention` (sr)
+
+Set or extend the retention of an object version on an Object Lock bucket. Without --version-id it acts on the current version. Shortening a GOVERNANCE retention or changing its mode needs --bypass-governance. COMPLIANCE retention can only be extended, never shortened or removed, so it asks for confirmation
+
+```
+tigris objects set-retention <bucket> [key] [flags]
+```
+
+| Flag                  | Description                                                                                                                                                          |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `-y, --yes`           | Skip confirmation prompts                                                                                                                                            |
+| `-m, --mode`          | Retention mode. "governance" can be lifted early by callers with the s3:BypassGovernanceRetention permission; "compliance" cannot be lifted by anyone **(required)** |
+| `-u, --until`         | Keep the version until this date (ISO 8601, e.g. 2027-01-31, read as midnight UTC, or 2027-01-31T12:00:00Z). Mutually exclusive with --days                          |
+| `-d, --days`          | Keep the version for this many days from now. Mutually exclusive with --until                                                                                        |
+| `--version-id`        | Object version to lock. Omit to lock the current version                                                                                                             |
+| `--bypass-governance` | Allow shortening a GOVERNANCE retention or changing its mode. Needs the s3:BypassGovernanceRetention permission                                                      |
+| `--format`            | Output format (default: table)                                                                                                                                       |
+
+**Examples:**
+
+```bash
+tigris objects set-retention my-bucket report.pdf --mode governance --days 30
+tigris objects set-retention t3://my-bucket/report.pdf --mode governance --until 2027-01-31
+tigris objects set-retention my-bucket report.pdf --version-id abc123 --mode compliance --until 2030-01-01 --yes
+tigris objects set-retention my-bucket report.pdf --mode governance --days 1 --bypass-governance
+```
+
+#### `tigris objects set-legal-hold` (lh)
+
+Turn the legal hold on an object version on or off. A held version cannot be deleted until the hold is off, regardless of its retention. Without --version-id it acts on the current version
+
+```
+tigris objects set-legal-hold <bucket> [key] [status] [flags]
+```
+
+| Flag           | Description                                                  |
+| -------------- | ------------------------------------------------------------ |
+| `--version-id` | Object version to update. Omit to update the current version |
+| `--format`     | Output format (default: table)                               |
+
+**Examples:**
+
+```bash
+tigris objects set-legal-hold my-bucket report.pdf on
+tigris objects set-legal-hold t3://my-bucket/report.pdf off
+tigris objects set-legal-hold my-bucket report.pdf on --version-id abc123
 ```
 
 #### `tigris objects restore` (rs)

@@ -25,6 +25,18 @@ export {
   listBuckets,
 } from './lib/bucket/list';
 export {
+  type BucketObjectLock,
+  type BucketObjectLockDefaultRetention,
+  type EnableBucketObjectLockOptions,
+  type EnableBucketObjectLockResponse,
+  enableBucketObjectLock,
+  type GetBucketObjectLockOptions,
+  getBucketObjectLock,
+  type SetBucketDefaultRetentionOptions,
+  type SetBucketDefaultRetentionResponse,
+  setBucketDefaultRetention,
+} from './lib/bucket/object-lock';
+export {
   type PurgeBucketOptions,
   type PurgeBucketResponse,
   purgeBucket,
@@ -145,6 +157,20 @@ export {
   listVersions,
   type ObjectVersion,
 } from './lib/object/list-versions';
+export {
+  type GetObjectLegalHoldOptions,
+  type GetObjectRetentionOptions,
+  getObjectLegalHold,
+  getObjectRetention,
+  type ObjectLockMode,
+  type ObjectRetention,
+  type SetObjectLegalHoldOptions,
+  type SetObjectLegalHoldResponse,
+  type SetObjectRetentionOptions,
+  type SetObjectRetentionResponse,
+  setObjectLegalHold,
+  setObjectRetention,
+} from './lib/object/lock';
 export { isMigrated, type MigrateOptions, migrate } from './lib/object/migrate';
 export { type MoveOptions, type MoveResponse, move } from './lib/object/move';
 export {

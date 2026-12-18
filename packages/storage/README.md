@@ -190,6 +190,8 @@ put(path: string, body: string | ReadableStream | Blob | Buffer, options?: PutOp
 | queueSize          | No           | Maximum number of concurrent part uploads for multipart uploads.                                                                                                                       |
 | abortController    | No           | An AbortController instance to abort the upload.                                                                                                                                       |
 | onUploadProgress   | No           | Callback to track upload progress: `onUploadProgress({loaded: number, total: number, percentage: number})`.                                                                            |
+| retention          | No           | `{ mode: 'GOVERNANCE' \| 'COMPLIANCE', retainUntil: Date }` to lock the new version, overriding the bucket default. See [Object Lock](#object-lock).                                   |
+| legalHold          | No           | `true` to place a legal hold on the new version. See [Object Lock](#object-lock).                                                                                                      |
 | config             | No           | A configuration object to override the [default configuration](#authentication).                                                                                                       |
 
 In case of successful upload, the `data` property will be set to the upload and contains the following properties:
@@ -200,6 +202,7 @@ In case of successful upload, the `data` property will be set to the upload and 
 - `path`: Path to the object
 - `size`: Size of the object
 - `url`: A presigned URL to the object if the object is uploaded with `access` set to `private`, otherwise unsigned public URL for the object
+- `versionId`: Version id of the new version, on a bucket that keeps versions
 
 ### Examples
 
@@ -364,6 +367,9 @@ In case of successful `head`, the `data` property will be set to the metadata of
 - `path`: Path to the object
 - `size`: Size of the object
 - `url`: A presigned URL to the object if the object is downloaded with `access` set to `private`, otherwise unsigned public URL for the object
+- `versionId`: Version id of the version read, on a bucket that keeps versions
+- `retention`: `{ mode, retainUntil }` on an [Object Lock](#object-lock) version with a retention, for callers with `s3:GetObjectRetention`
+- `legalHold`: Whether the version has a legal hold, for callers with `s3:GetObjectLegalHold`
 
 ### Examples
 
@@ -404,9 +410,11 @@ remove(path: string, options?: RemoveOptions): Promise<TigrisStorageResponse<voi
 
 #### `options`
 
-| **Parameter** | **Required** | **Values**                                                                       |
-| ------------- | ------------ | -------------------------------------------------------------------------------- |
-| config        | No           | A configuration object to override the [default configuration](#authentication). |
+| **Parameter**    | **Required** | **Values**                                                                                                                            |
+| ---------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
+| versionId        | No           | Hard-delete this version instead of adding a delete marker.                                                                           |
+| bypassGovernance | No           | Delete a version under `GOVERNANCE` retention before its date. Needs `s3:BypassGovernanceRetention`. See [Object Lock](#object-lock). |
+| config           | No           | A configuration object to override the [default configuration](#authentication).                                                      |
 
 In case of successful `remove`, the `data` property will be set to `undefined` and the object will be deleted.
 
@@ -721,6 +729,117 @@ unless it targets the soft-delete view, which is what this function does.
 `remove(path, { versionId })` is still the right call for hard-deleting a live
 object's versions on a versioned bucket.
 
+## Object Lock
+
+Object Lock protects object **versions** from being deleted. A version is
+protected while it has a legal hold, or while its retention date is in the
+future. Overwriting a key or deleting it without a `versionId` still works —
+it adds a new version or a delete marker — but the locked version stays and is
+readable by its version id. See the
+[Object Lock docs](https://www.tigrisdata.com/docs/buckets/object-lock/) for
+the full behaviour and the IAM permissions each call needs.
+
+There are two retention modes:
+
+- `GOVERNANCE`: callers with `s3:BypassGovernanceRetention` can delete the
+  version or shorten its retention early.
+- `COMPLIANCE`: nobody can — not the bucket owner, an admin, or Tigris
+  support. The retention can only be extended, so check the date before you
+  set one.
+
+A legal hold has no date and no bypass; turn it off before deleting.
+
+### Enabling Object Lock
+
+Create the bucket with Object Lock (snapshots are enabled with it):
+
+```ts
+await createBucket('my-locked-bucket', { enableObjectLock: true });
+```
+
+Or enable it on an existing bucket that already has snapshots. Once enabled,
+Object Lock cannot be disabled, and it cannot be enabled on a fork, a bucket
+with merge sources, or a shadow (migration) bucket.
+
+```ts
+await enableSnapshot('my-bucket');
+await enableBucketObjectLock('my-bucket');
+```
+
+`enableBucketObjectLock` does nothing on a bucket that already has Object
+Lock, so it never drops an existing default retention. It checks first and then
+writes, and the write can't be made conditional. If another caller enables the
+lock and sets a default in between, this write removes that default. Don't run
+`enableBucketObjectLock` at the same time as `setBucketDefaultRetention` on the
+same bucket. Reads of the configuration can also be stale for a few seconds
+after a change, so after enabling, wait until `getBucketObjectLock` reports
+`enabled: true` before calling `enableBucketObjectLock` again.
+
+### Default retention
+
+`setBucketDefaultRetention` locks every new version written to the bucket.
+Pass exactly one of `days` (up to 36,500) or `years` (up to 100), or `null` to
+remove the default. Versions written earlier keep their retention, and a
+change takes a few seconds to apply. It only works on a bucket that already
+has Object Lock — it returns an error rather than enabling the lock for you.
+
+```ts
+await setBucketDefaultRetention('my-bucket', { mode: 'GOVERNANCE', days: 30 });
+
+const { data } = await getBucketObjectLock('my-bucket');
+// { enabled: true, defaultRetention: { mode: 'GOVERNANCE', days: 30 } }
+
+// Remove the default; the bucket then reads as { enabled: true }
+await setBucketDefaultRetention('my-bucket', null);
+```
+
+A bucket without Object Lock reads as `{ enabled: false }`.
+
+### Locking a version
+
+Lock a version as it is written with `put` (or `copy`, which never inherits
+the source's lock), or later with `setObjectRetention` and
+`setObjectLegalHold`. Without a `versionId` these act on the current version.
+
+```ts
+const { data } = await put('report.pdf', file, {
+  retention: {
+    mode: 'GOVERNANCE',
+    retainUntil: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+  },
+});
+
+// Extend it
+await setObjectRetention(
+  'report.pdf',
+  { mode: 'GOVERNANCE', retainUntil: new Date('2030-01-01') },
+  { versionId: data?.versionId }
+);
+
+// Shorten a governance retention (needs s3:BypassGovernanceRetention)
+await setObjectRetention(
+  'report.pdf',
+  { mode: 'GOVERNANCE', retainUntil: new Date('2027-01-01') },
+  { versionId: data?.versionId, bypassGovernance: true }
+);
+
+await setObjectLegalHold('report.pdf', true, { versionId: data?.versionId });
+```
+
+Read the lock back with `getObjectRetention` (resolves to `undefined` when the
+version has none), `getObjectLegalHold` (resolves to a boolean), or the
+`retention` and `legalHold` fields of `head`.
+
+### Deleting a locked version
+
+A versioned `remove` of a protected version fails with an access-denied
+error. A `GOVERNANCE` retention can be bypassed by a caller with
+`s3:BypassGovernanceRetention`:
+
+```ts
+await remove('report.pdf', { versionId, bypassGovernance: true });
+```
+
 ## Creating a bucket
 
 `createBucket` function can be used to create a new bucket.
@@ -747,6 +866,7 @@ createBucket(bucketName: string, options?: CreateBucketOptions): Promise<TigrisS
 | enableSnapshot           | No           | Enable snapshot functionality for the bucket. Default is `false`. Please note only the Standard storage tier is supported for snapshot-enabled buckets                   |
 | enableDirectoryListing   | No           | Whether the bucket's objects can be listed by unauthenticated clients (relevant for public buckets). Default is `false` (listing disabled)                               |
 | enableGlobalUserMetadata | No           | Replicate objects' user metadata to every region. See [Global user metadata](#global-user-metadata). Cannot be changed after creation. Default is `false`                |
+| enableObjectLock         | No           | Create the bucket with [Object Lock](#object-lock). Also enables snapshots. Cannot be disabled later or used with `sourceBucketName`. Default is `false`                 |
 | locations                | No           | Bucket location configuration. See [Locations](#bucket-locations) below. Default is **global**.                                                                          |
 | sourceBucketName         | No           | The name of the source bucket to fork from.                                                                                                                              |
 | sourceBucketSnapshot     | No           | The snapshot version of the source bucket to fork from.                                                                                                                  |
@@ -768,6 +888,7 @@ The `locations` option controls where your bucket data is stored. It accepts an 
 In case of successful `createBucket`, the `data` property will be set and contains the following properties:
 
 - `isSnapshotEnabled`: Whether snapshot functionality is enabled for the bucket
+- `isObjectLockEnabled`: Whether the bucket was created with Object Lock
 - `hasForks`: Whether the bucket has forks
 - `sourceBucketName`: The name of the source bucket (if this is a fork bucket)
 - `sourceBucketSnapshot`: The snapshot version of the source bucket (if this is a fork bucket)

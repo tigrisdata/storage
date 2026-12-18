@@ -3,11 +3,19 @@ import { handleError } from '@shared/utils';
 import { getConfig } from '../config';
 import { createTigrisClient } from '../tigris-client';
 import type { TigrisStorageConfig, TigrisStorageResponse } from '../types';
+import { handleLockError } from './lock';
 import { addSoftDeleteMiddleware } from './middleware';
 
 export type RemoveOptions = {
   config?: TigrisStorageConfig;
   versionId?: string;
+  /**
+   * Delete a version under `GOVERNANCE` retention before its date. Requires
+   * `s3:BypassGovernanceRetention` — a caller without it is refused rather
+   * than falling back to an ordinary delete. It cannot lift a legal hold or a
+   * `COMPLIANCE` retention.
+   */
+  bypassGovernance?: boolean;
 };
 
 export async function remove(
@@ -24,7 +32,12 @@ export async function remove(
     Bucket: options?.config?.bucket ?? config.bucket,
     Key: path,
     VersionId: options?.versionId,
+    BypassGovernanceRetention: options?.bypassGovernance ? true : undefined,
   });
+
+  // On an Object Lock bucket a versioned delete of a protected version is
+  // refused with AccessDenied; keep the gateway's reason in that case.
+  const onError = options?.versionId ? handleLockError : handleError;
 
   try {
     return tigrisClient
@@ -32,7 +45,7 @@ export async function remove(
       .then(() => {
         return { data: undefined };
       })
-      .catch(handleError);
+      .catch(onError);
   } catch (error) {
     return handleError(error as Error);
   }

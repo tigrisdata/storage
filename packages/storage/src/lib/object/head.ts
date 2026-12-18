@@ -3,6 +3,7 @@ import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { getConfig } from '../config';
 import { createTigrisClient } from '../tigris-client';
 import type { TigrisStorageConfig, TigrisStorageResponse } from '../types';
+import type { ObjectLockMode, ObjectRetention } from './lock';
 import { addSnapshotVersionMiddleware } from './middleware';
 
 export type HeadOptions = {
@@ -21,6 +22,18 @@ export type HeadResponse = {
   path: string;
   size: number;
   url: string;
+  /** Version id of the version read, on a bucket that keeps versions. */
+  versionId?: string;
+  /**
+   * The version's Object Lock retention. Only returned to callers with
+   * `s3:GetObjectRetention`, and only when the version has one.
+   */
+  retention?: ObjectRetention;
+  /**
+   * Whether the version has a legal hold. Only returned to callers with
+   * `s3:GetObjectLegalHold` on an Object Lock bucket.
+   */
+  legalHold?: boolean;
 };
 
 export async function head(
@@ -61,6 +74,18 @@ export async function head(
               expiresIn: 3600,
             }),
             path: path,
+            ...(res.VersionId ? { versionId: res.VersionId } : {}),
+            ...(res.ObjectLockMode && res.ObjectLockRetainUntilDate
+              ? {
+                  retention: {
+                    mode: res.ObjectLockMode as ObjectLockMode,
+                    retainUntil: new Date(res.ObjectLockRetainUntilDate),
+                  },
+                }
+              : {}),
+            ...(res.ObjectLockLegalHoldStatus
+              ? { legalHold: res.ObjectLockLegalHoldStatus === 'ON' }
+              : {}),
           },
         };
       })
