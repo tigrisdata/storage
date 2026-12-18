@@ -31,46 +31,55 @@ const seconds = (date: Date | undefined) =>
 const KEYS = ['folder/file.txt', 'dir/a b?x=1&y.txt'];
 
 /**
- * Reads of a bucket's Object Lock configuration are eventually consistent: for
- * a moment after a change, a read can still return the old state. Poll until
- * the change shows up before relying on it.
+ * Reads of a bucket's Object Lock configuration are eventually consistent, and
+ * not monotonic: a read can return the old state even after an earlier read
+ * returned the new one. Poll until `stableReads` reads in a row match, so the
+ * next step does not act on a stale read.
  */
 async function waitForLock(
   bucket: string,
   done: (lock: BucketObjectLock) => boolean,
-  attempts = 30,
-  delayMs = 500
+  { stableReads = 4, attempts = 40, delayMs = 500 } = {}
 ): Promise<BucketObjectLock | undefined> {
   let last: BucketObjectLock | undefined;
+  let streak = 0;
   for (let i = 0; i < attempts; i++) {
     const { data } = await getBucketObjectLock(bucket, { config });
     last = data;
-    if (data && done(data)) return data;
+    streak = data && done(data) ? streak + 1 : 0;
+    if (streak >= stableReads) return data;
     await sleep(delayMs);
   }
   return last;
 }
 
 /**
- * Delete every version and delete marker in a bucket. A bucket with Object
- * Lock can only be removed once it holds no versions, and
+ * Delete every version and delete marker in a bucket, then check it is empty.
+ * A bucket with Object Lock can only be removed once it holds no versions, and
  * removeBucket({ force }) does not delete versions. Listing the bucket rather
  * than tracking what each test wrote also catches versions a failed or retried
- * test left behind. GOVERNANCE is used throughout, so a bypass delete releases
- * any retention; a legal hold has no bypass and is turned off first.
+ * test left behind.
+ *
+ * GOVERNANCE is used throughout, so a bypass delete releases any retention; a
+ * legal hold has no bypass and is turned off first. Individual requests may
+ * fail (turning a hold off on a bucket without Object Lock always does), so
+ * the final listing is what decides success. Throws if versions remain, so a
+ * leaked legal hold fails the suite instead of being billed indefinitely.
  */
 async function emptyBucket(bucket: string) {
   const bucketConfig = { ...config, bucket };
-  let keyMarker: string | undefined;
-  let versionIdMarker: string | undefined;
 
-  do {
-    const { data, error } = await listVersions({
-      keyMarker,
-      versionIdMarker,
-      config: bucketConfig,
-    });
-    if (error || !data) return;
+  for (let round = 0; round < 5; round++) {
+    // Restart from the top each round: deleting while paging moves the
+    // markers, and a listing can briefly still show deleted versions.
+    const { data, error } = await listVersions({ config: bucketConfig });
+    if (error) {
+      await sleep(1000);
+      continue;
+    }
+    if (data.versions.length === 0 && data.deleteMarkers.length === 0) {
+      return;
+    }
 
     for (const version of data.versions) {
       await setObjectLegalHold(version.name, false, {
@@ -89,11 +98,20 @@ async function emptyBucket(bucket: string) {
         config: bucketConfig,
       });
     }
+    await sleep(1000);
+  }
 
-    keyMarker = data.nextKeyMarker;
-    versionIdMarker = data.nextVersionIdMarker;
-    if (!data.hasMore) break;
-  } while (keyMarker);
+  const { data, error } = await listVersions({ config: bucketConfig });
+  const left = data
+    ? [...data.versions, ...data.deleteMarkers].map(
+        (v) => `${v.name}@${v.versionId}`
+      )
+    : [];
+  throw new Error(
+    `Could not empty test bucket ${bucket}: ${
+      error ? error.message : `still holds ${left.join(', ')}`
+    }`
+  );
 }
 
 /**
@@ -108,7 +126,7 @@ async function removeBucketWithRetry(bucket: string) {
     message = error.message;
     await sleep(500);
   }
-  console.warn(`Could not remove test bucket ${bucket}: ${message}`);
+  throw new Error(`Could not remove test bucket ${bucket}: ${message}`);
 }
 
 describe.skipIf(skipTests)('Object Lock Integration Tests', () => {
@@ -151,11 +169,20 @@ describe.skipIf(skipTests)('Object Lock Integration Tests', () => {
   });
 
   afterAll(async () => {
+    // Clean up every bucket even if one fails, then report all failures.
+    const failures: string[] = [];
     for (const bucket of buckets) {
-      await emptyBucket(bucket);
-      await removeBucketWithRetry(bucket);
+      try {
+        await emptyBucket(bucket);
+        await removeBucketWithRetry(bucket);
+      } catch (error) {
+        failures.push((error as Error).message);
+      }
     }
-  });
+    if (failures.length > 0) {
+      throw new Error(failures.join('\n'));
+    }
+  }, 120_000);
 
   it.each(KEYS)('copy locks the destination of %j', async (key) => {
     const put1 = await put(key, 'object lock copy test', {
@@ -188,11 +215,12 @@ describe.skipIf(skipTests)('Object Lock Integration Tests', () => {
     );
     expect(destHead.data?.legalHold).toBe(true);
 
-    // The lock applies to the copy only.
+    // The lock applies to the copy only. A version that never had a hold has
+    // no hold header on S3 (undefined) and OFF on Tigris (false).
     const srcHead = await head(key, { config: lockedConfig });
     expect(srcHead.error).toBeUndefined();
     expect(srcHead.data?.retention).toBeUndefined();
-    expect(srcHead.data?.legalHold).toBe(false);
+    expect(srcHead.data?.legalHold).not.toBe(true);
   });
 
   it('protects a locked copy from a plain version delete', async () => {
@@ -244,12 +272,19 @@ describe.skipIf(skipTests)('Object Lock Integration Tests', () => {
       await waitForLock(bucket, (l) => l.defaultRetention !== undefined)
     ).toEqual({ enabled: true, defaultRetention });
 
-    // Enabling again, once the lock reads as enabled, leaves the default alone.
+    // Enabling again, once reads agree the lock is on, leaves the default
+    // alone. (Within the window where reads can still be stale, it cannot
+    // tell, which the JSDoc on enableBucketObjectLock calls out.)
     const again = await enableBucketObjectLock(bucket, { config });
     expect(again.error).toBeUndefined();
     expect(again.data?.alreadyEnabled).toBe(true);
-    const kept = await getBucketObjectLock(bucket, { config });
-    expect(kept.data).toEqual({ enabled: true, defaultRetention });
+    // Poll rather than read once: a stale read could miss the default, but a
+    // default that was really removed never comes back, so this still fails.
+    expect(
+      await waitForLock(bucket, (l) => l.defaultRetention !== undefined, {
+        stableReads: 2,
+      })
+    ).toEqual({ enabled: true, defaultRetention });
 
     const cleared = await setBucketDefaultRetention(bucket, null, { config });
     expect(cleared.error).toBeUndefined();

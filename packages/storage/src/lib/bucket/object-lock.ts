@@ -198,6 +198,10 @@ export type EnableBucketObjectLockResponse = {
  *   enables the lock and sets a default in between, this write removes that
  *   default. Don't run it at the same time as `setBucketDefaultRetention` on
  *   the same bucket.
+ * - Reads of the configuration can be stale for a few seconds after a change.
+ *   Calling this again in that window can see the lock as off and remove a
+ *   default set since. After enabling, wait until `getBucketObjectLock`
+ *   reports `enabled: true` before calling it again.
  */
 export async function enableBucketObjectLock(
   bucketName: string,

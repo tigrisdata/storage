@@ -771,7 +771,9 @@ Lock, so it never drops an existing default retention. It checks first and then
 writes, and the write can't be made conditional. If another caller enables the
 lock and sets a default in between, this write removes that default. Don't run
 `enableBucketObjectLock` at the same time as `setBucketDefaultRetention` on the
-same bucket.
+same bucket. Reads of the configuration can also be stale for a few seconds
+after a change, so after enabling, wait until `getBucketObjectLock` reports
+`enabled: true` before calling `enableBucketObjectLock` again.
 
 ### Default retention
 
