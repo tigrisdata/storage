@@ -56,7 +56,7 @@ jobs:
 
       - uses: actions/setup-node@v7
         with:
-          node-version: "26"
+          node-version: "26.15.1"
           cache: "pnpm"
 
       - name: Install dependencies
@@ -157,7 +157,7 @@ jobs:
 
       - uses: actions/setup-node@v7
         with:
-          node-version: "26"
+          node-version: "26.15.1"
           cache: "pnpm"
 
       - uses: oven-sh/setup-bun@v2
