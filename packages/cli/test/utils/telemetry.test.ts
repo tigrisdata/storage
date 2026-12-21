@@ -40,6 +40,7 @@ describe('selectIntegrations', () => {
       'ProcessSession',
       'Context',
       'ContextLines',
+      'Modules',
     ]) {
       expect(kept()).not.toContain(name);
     }
