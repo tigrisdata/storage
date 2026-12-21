@@ -46,6 +46,9 @@
     "directory": "packages/keyv-tigris"
   },
   "license": "MIT",
+  "engines": {
+    "node": ">=22.19.0"
+  },
   "dependencies": {
     "@tigrisdata/storage": "workspace:^",
     "hookified": "^3.3.0"

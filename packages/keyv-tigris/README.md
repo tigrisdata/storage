@@ -10,7 +10,7 @@ Why use object storage as a key–value store? Tigris excels at handling small o
 npm install @tigrisdata/keyv-tigris keyv
 ```
 
-Requires Keyv 6 (`keyv@^6.2.0`), installed alongside this adapter as a peer dependency. For Keyv 5, use `@tigrisdata/keyv-tigris@1`.
+Requires Node.js 22.19.0 or newer and Keyv 6 (`keyv@^6.2.0`), installed alongside this adapter as a peer dependency. For Keyv 5, use `@tigrisdata/keyv-tigris@1`.
 
 ## Configuration
 
@@ -142,7 +142,7 @@ const keyv = new Keyv({ store });
 
 ## Upgrading from 1.x
 
-Version 2 supports Keyv 6 only. Upgrade `keyv` to `^6.2.0` alongside this package.
+Version 2 requires Node.js 22.19.0 or newer and supports Keyv 6 only. Upgrade `keyv` to `^6.2.0` alongside this package.
 
 Existing data stays readable: objects keep the `<namespace>:<key>` names that Keyv 5 wrote, including the default `keyv` namespace. Values keep Keyv's `{ value, expires }` JSON format, and Keyv 6 reads them as before.
 
