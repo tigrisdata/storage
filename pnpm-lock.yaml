@@ -230,9 +230,6 @@ importers:
       '@tigrisdata/storage':
         specifier: workspace:^
         version: link:../storage
-      dotenv:
-        specifier: ^18.0.0
-        version: 18.0.10
       hookified:
         specifier: ^3.3.0
         version: 3.3.1

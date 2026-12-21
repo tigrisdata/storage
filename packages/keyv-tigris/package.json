@@ -48,7 +48,6 @@
   "license": "MIT",
   "dependencies": {
     "@tigrisdata/storage": "workspace:^",
-    "dotenv": "^18.0.0",
     "hookified": "^3.3.0"
   },
   "peerDependencies": {
