@@ -96,6 +96,10 @@ export function invocationCommand(argv: string[]): string | undefined {
 //   processed when the process ended. Without them capture is synchronous; the
 //   OS release is set in configure() instead, and source lines of the minified
 //   bundle say little.
+// - Modules: since @sentry/node 11.28 it reads package versions with async file
+//   reads on the first event (waiting up to 200ms), for the same reason as
+//   Context. A handled error reported by exitWithError() right before
+//   process.exit() was lost. Module versions of a minified bundle say little.
 export const ENABLED_INTEGRATIONS: ReadonlySet<string> = new Set([
   'EventFilters',
   'FunctionToString',
@@ -105,7 +109,6 @@ export const ENABLED_INTEGRATIONS: ReadonlySet<string> = new Set([
   'Http',
   'NodeFetch',
   'WorkerThreads',
-  'Modules',
 ]);
 
 /** The SDK's default integrations that are in ENABLED_INTEGRATIONS. */
