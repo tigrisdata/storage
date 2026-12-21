@@ -10,6 +10,8 @@ Why use object storage as a key–value store? Tigris excels at handling small o
 npm install @tigrisdata/keyv-tigris keyv
 ```
 
+Requires Keyv 6 (`keyv@^6.2.0`), installed alongside this adapter as a peer dependency. For Keyv 5, use `@tigrisdata/keyv-tigris@1`.
+
 ## Configuration
 
 Create an account and set up bucket at [storage.new](https://storage.new)
@@ -60,7 +62,7 @@ const value = await keyv.get('foo'); // 'bar'
 // Delete a key
 await keyv.delete('foo');
 
-// Clear all keys
+// Clear all keys in the namespace
 await keyv.clear();
 
 // Check if key exists
@@ -69,7 +71,7 @@ await keyv.has('foo'); // false
 
 ### Using Namespaces
 
-Namespaces allow you to isolate different sets of keys (handled by Keyv):
+Namespaces allow you to isolate different sets of keys. The adapter stores each key as an object named `<namespace>:<key>`, and `clear()` deletes only the objects under the current namespace:
 
 ```typescript
 const users = new Keyv({
@@ -86,6 +88,11 @@ const sessions = new Keyv({
 await users.set('123', { name: 'Alice' });
 await sessions.set('123', { token: 'abc' });
 ```
+
+Without a namespace of your own, keys go in the `keyv` namespace (objects named `keyv:<key>`), the same default as Keyv 5. Keyv 6 itself has no default namespace, so the adapter sets one to keep `clear()` from reaching other objects in the bucket.
+
+> [!WARNING]
+> Setting `keyv.namespace = undefined` removes the prefix: keys are stored under their own names, and `clear()` deletes **every object in the bucket**. Only do this with a bucket used for nothing else.
 
 ### Iterating Over Keys
 
@@ -132,6 +139,14 @@ const keyv = new Keyv({ store });
 | `accessKeyId`     | `string` | Tigris access key ID                                    |
 | `secretAccessKey` | `string` | Tigris secret access key                                |
 | `endpoint`        | `string` | Tigris endpoint URL (default: `https://t3.storage.dev`) |
+
+## Upgrading from 1.x
+
+Version 2 supports Keyv 6 only. Upgrade `keyv` to `^6.2.0` alongside this package.
+
+Existing data stays readable: objects keep the `<namespace>:<key>` names that Keyv 5 wrote, including the default `keyv` namespace. Values keep Keyv's `{ value, expires }` JSON format, and Keyv 6 reads them as before.
+
+Keyv 6 itself changed in ways that may affect your code, such as removing the `throwOnErrors` and `emitErrors` options. See Keyv's [v5 to v6 migration guide](https://keyv.org/docs/migration/v5-to-v6/).
 
 ## License
 
