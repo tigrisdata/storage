@@ -78,9 +78,7 @@ export class KeyvTigris extends Hookified implements KeyvStorageAdapter {
   }
 
   async setMany<T>(entries: KeyvStorageEntry<T>[]): Promise<boolean[]> {
-    return Promise.all(
-      entries.map(({ key, value, expires }) => this.set(key, value, expires))
-    );
+    return Promise.all(entries.map(({ key, value }) => this.set(key, value)));
   }
 
   async delete(key: string): Promise<boolean> {
