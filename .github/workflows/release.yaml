@@ -84,7 +84,7 @@ jobs:
       - name: Create release PR or publish
         id: changesets
         if: ${{ github.event_name == 'push' }}
-        uses: changesets/action@v2.1.2
+        uses: changesets/action@v2.2.0
         with:
           # `pnpm version-packages` runs `changeset version` and then formats the
           # CHANGELOGs it rewrote: changesets emits Markdown that `pnpm check`
