@@ -1,6 +1,6 @@
 {
   "name": "@tigrisdata/agent-kit",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Composed workflows for AI agents on Tigris — forks, workspaces, checkpoints, and coordination",
   "type": "module",
   "main": "./dist/index.js",
