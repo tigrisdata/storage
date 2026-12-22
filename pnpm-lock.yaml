@@ -90,9 +90,6 @@ importers:
       '@tigrisdata/storage':
         specifier: workspace:^
         version: link:../storage
-      dotenv:
-        specifier: ^18.0.0
-        version: 18.0.10
 
   packages/agent-shell:
     dependencies:
@@ -185,9 +182,6 @@ importers:
         specifier: ^3.3.0
         version: 3.6.5
     devDependencies:
-      '@testing-library/jest-dom':
-        specifier: ^7.0.0
-        version: 7.0.1(@testing-library/dom@10.4.2)(vitest@5.1.2)
       '@testing-library/react':
         specifier: ^16.3.2
         version: 16.3.3(@testing-library/dom@10.4.2)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
