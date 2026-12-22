@@ -50,15 +50,6 @@
       "groupName": "changesets"
     },
     {
-      "description": "Group commitlint + commitizen",
-      "matchPackageNames": [
-        "commitizen",
-        "cz-conventional-changelog",
-        "/^@commitlint\\//"
-      ],
-      "groupName": "commitlint"
-    },
-    {
       "description": "Group Biome",
       "matchPackageNames": ["/^@biomejs\\//"],
       "groupName": "biome"
