@@ -13,6 +13,10 @@ on:
         required: true
         default: "beta"
         type: string
+      cli_version:
+        description: "Backfill only: build and distribute binaries for this already-published @tigrisdata/cli version (skips tests and the beta publish)"
+        required: false
+        type: string
 
 # Renovate lands `chore(deps): …` commits on main in bursts (up to 4/hour, and
 # a whole batch after each weekend run), and every push to main starts a full
@@ -44,8 +48,8 @@ jobs:
     # Surfaced so the CLI binary/Homebrew jobs below can run only when this
     # release actually published @tigrisdata/cli, and know which version.
     outputs:
-      cli_published: ${{ steps.cli.outputs.published }}
-      cli_version: ${{ steps.cli.outputs.version }}
+      cli_published: ${{ steps.cli.outputs.published || (inputs.cli_version && 'true') || '' }}
+      cli_version: ${{ steps.cli.outputs.version || inputs.cli_version }}
 
     steps:
       - uses: actions/checkout@v7
@@ -72,6 +76,7 @@ jobs:
         run: pnpm -r --if-present run publint
 
       - name: Test packages
+        if: ${{ !inputs.cli_version }}
         env:
           TIGRIS_STORAGE_BUCKET: ${{ secrets.TIGRIS_STORAGE_BUCKET }}
           TIGRIS_STORAGE_ACCESS_KEY_ID: ${{ secrets.TIGRIS_STORAGE_ACCESS_KEY_ID }}
@@ -128,13 +133,13 @@ jobs:
       # publish step below from re-publishing the current versions under the
       # beta tag. A red run on an empty queue is the correct outcome, not a bug.
       - name: Version (snapshot)
-        if: ${{ github.event_name == 'workflow_dispatch' }}
+        if: ${{ github.event_name == 'workflow_dispatch' && !inputs.cli_version }}
         env:
           TAG: ${{ inputs.tag }}
         run: pnpm changeset version --snapshot "$TAG"
 
       - name: Publish snapshot to npm
-        if: ${{ github.event_name == 'workflow_dispatch' }}
+        if: ${{ github.event_name == 'workflow_dispatch' && !inputs.cli_version }}
         env:
           TAG: ${{ inputs.tag }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
