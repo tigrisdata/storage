@@ -1,6 +1,8 @@
 # @tigrisdata/keyv-tigris
 
-## 2.0.0
+## 2.0.2
+
+First 2.x release. Versions 2.0.0 and 2.0.1 were used by an earlier release that was removed from npm, and npm never accepts a version again, so this release skips them.
 
 ### Major Changes
 
