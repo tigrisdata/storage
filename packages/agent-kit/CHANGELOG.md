@@ -1,5 +1,11 @@
 # @tigrisdata/agent-kit
 
+## 0.2.1
+
+### Patch Changes
+
+- [#460](https://github.com/tigrisdata/storage/pull/460) [`1c612f6`](https://github.com/tigrisdata/storage/commit/1c612f670540720f8d1987f9fe55751328177f3a) Thanks [@designcode](https://github.com/designcode)! - Stop installing `dotenv` with this package. Nothing in its published code imports it; only its own tests did.
+
 ## 0.2.0
 
 ### Minor Changes
