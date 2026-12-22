@@ -51,7 +51,6 @@
   "license": "MIT",
   "dependencies": {
     "@tigrisdata/storage": "workspace:^",
-    "@tigrisdata/iam": "workspace:^",
-    "dotenv": "^18.0.0"
+    "@tigrisdata/iam": "workspace:^"
   }
 }

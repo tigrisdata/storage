@@ -21,7 +21,7 @@ Commit messages follow **Conventional Commits** format:
 
 - Add `!` after type/scope for breaking changes or include `BREAKING CHANGE:` in the footer
 - Keep descriptions concise, imperative, lowercase, and without a trailing period
-- A scope is required (commitlint enforces this); use the package name (`storage`, `iam`, `agent-kit`, `keyv-tigris`, `react`) or `shared` / `repo` for cross-cutting changes
+- A scope is required; use the package name (`storage`, `iam`, `agent-kit`, `keyv-tigris`, `react`) or `shared` / `repo` for cross-cutting changes
 - Reference issues/PRs in the footer when applicable
 
 ### Attribution Requirements
@@ -102,6 +102,7 @@ Root-level scripts:
 ## Testing
 
 - **JavaScript**: Uses Vitest as the test runner
+- Integration tests read Tigris credentials from one file, the repo root `.env`, which `vitest.config.base.ts` loads for every package. Every package's Vitest config extends that base config, so don't add `.env` files or loaders per package. Variables already set in the environment win; CI sets them from repository secrets.
 - Always run tests before committing changes
 - Ensure all tests pass in CI before merging
 
@@ -115,8 +116,7 @@ Root-level scripts:
 
 ## Additional Notes
 
-- The project uses Husky for Git hooks (commitlint via `commit-msg`, Biome `check` via `pre-commit`).
-- Commitizen is configured for Conventional Commits (`pnpm commit`).
+- The project uses Husky for a `pre-commit` hook that runs Biome `check`. Commit messages are not checked automatically, so follow the Conventional Commits format above by hand.
 - Biome handles linting and formatting (replaced ESLint and Prettier).
 
 ## Known pitfalls

@@ -16,7 +16,6 @@
     "check": "biome check",
     "check:fix": "biome check --write",
     "test": "pnpm -r --if-present run test",
-    "commit": "cz",
     "changeset": "changeset",
     "version-packages": "changeset version && biome format --write",
     "release": "pnpm -r --if-present run build && changeset publish",
@@ -36,22 +35,6 @@
     "url": "git+https://github.com/tigrisdata/storage.git"
   },
   "license": "MIT",
-  "config": {
-    "commitizen": {
-      "path": "cz-conventional-changelog"
-    }
-  },
-  "commitlint": {
-    "extends": [
-      "@commitlint/config-conventional"
-    ],
-    "rules": {
-      "scope-empty": [
-        2,
-        "never"
-      ]
-    }
-  },
   "pnpm": {
     "onlyBuiltDependencies": [
       "esbuild"
@@ -61,10 +44,7 @@
     "@biomejs/biome": "^2.4.13",
     "@changesets/changelog-github": "^2.0.0",
     "@changesets/cli": "^3.0.0",
-    "@commitlint/cli": "^20.5.2",
-    "@commitlint/config-conventional": "^20.5.0",
     "@types/node": "^20.0.0",
-    "dotenv": "^18.0.0",
     "husky": "^9.1.7",
     "publint": "^0.3.18",
     "tsup": "^9.0.0",

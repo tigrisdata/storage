@@ -1,9 +1,3 @@
-import path from 'node:path';
-import dotenv from 'dotenv';
-
-// Load .env from the ai package root
-dotenv.config({ path: path.resolve(__dirname, '../.env') });
-
 export function shouldSkipIntegrationTests(): boolean {
   const requiredEnvVars = [
     'TIGRIS_STORAGE_ACCESS_KEY_ID',

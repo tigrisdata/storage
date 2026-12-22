@@ -2,6 +2,7 @@ import { execSync } from 'node:child_process';
 import {
   existsSync,
   mkdirSync,
+  mkdtempSync,
   readFileSync,
   rmSync,
   writeFileSync,
@@ -18,6 +19,15 @@ import {
 
 const skipTests = shouldSkipIntegrationTests();
 const skipOAuth = shouldSkipOAuthTests();
+
+// The CLI keeps its login in ~/.tigris. Run it with a throwaway home so
+// `login credentials` here can't replace the developer's own login. Only the
+// opt-in OAuth suite switches to the real home, because it runs on that real
+// OAuth login, which the throwaway home leaves untouched.
+const testHome = mkdtempSync(join(tmpdir(), 'tigris-cli-test-home-'));
+afterAll(() => rmSync(testHome, { recursive: true, force: true }));
+let cliHome: string | undefined = testHome;
+const homeEnv = () => (cliHome ? { HOME: cliHome, USERPROFILE: cliHome } : {});
 
 // Helper to run CLI commands with env vars for auth
 function runCli(args: string): {
@@ -37,6 +47,7 @@ function runCli(args: string): {
         TIGRIS_STORAGE_SECRET_ACCESS_KEY:
           process.env.TIGRIS_STORAGE_SECRET_ACCESS_KEY,
         TIGRIS_STORAGE_ENDPOINT: process.env.TIGRIS_STORAGE_ENDPOINT,
+        ...homeEnv(),
       },
     });
     return { stdout, stderr: '', exitCode: 0 };
@@ -111,6 +122,7 @@ function runCliWithStdin(
         TIGRIS_STORAGE_SECRET_ACCESS_KEY:
           process.env.TIGRIS_STORAGE_SECRET_ACCESS_KEY,
         TIGRIS_STORAGE_ENDPOINT: process.env.TIGRIS_STORAGE_ENDPOINT,
+        ...homeEnv(),
       },
     });
     return { stdout, stderr: '', exitCode: 0 };
@@ -2844,6 +2856,14 @@ describe.skipIf(skipTests)('CLI Integration Tests', () => {
 
 describe.skipIf(skipTests || skipOAuth)('OAuth Integration Tests', () => {
   const testPrefix = getTestPrefix();
+
+  // This suite needs the developer's real OAuth login; see testHome above.
+  beforeAll(() => {
+    cliHome = undefined;
+  });
+  afterAll(() => {
+    cliHome = testHome;
+  });
 
   describe('iam policies lifecycle', () => {
     let policyArn: string | undefined;
