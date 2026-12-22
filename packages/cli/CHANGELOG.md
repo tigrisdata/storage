@@ -1,5 +1,11 @@
 # @tigrisdata/cli
 
+## 3.21.1
+
+### Patch Changes
+
+- [#457](https://github.com/tigrisdata/storage/pull/457) [`309eb3b`](https://github.com/tigrisdata/storage/commit/309eb3b48dfaf1b6d6344a5aee9df6ff4238109f) Thanks [@designcode](https://github.com/designcode)! - Report handled errors again with `@sentry/node` 11.28 or later. Its `Modules` integration now reads package versions asynchronously, so a handled error reported right before the CLI exits was lost. The CLI no longer enables that integration.
+
 ## 3.21.0
 
 ### Minor Changes
