@@ -54,8 +54,7 @@
   },
   "pnpm": {
     "onlyBuiltDependencies": [
-      "esbuild",
-      "sqlite3"
+      "esbuild"
     ]
   },
   "devDependencies": {
