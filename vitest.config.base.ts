@@ -1,9 +1,13 @@
+import { existsSync } from 'node:fs';
 import path from 'node:path';
-import dotenv from 'dotenv';
 import { defineConfig } from 'vitest/config';
 
-// Load .env from repo root
-dotenv.config({ path: path.resolve(__dirname, '.env') });
+// Test credentials live in one place: the repo root `.env`. Variables already
+// set in the environment (as in CI) take precedence over the file.
+const envFile = path.resolve(__dirname, '.env');
+if (existsSync(envFile)) {
+  process.loadEnvFile(envFile);
+}
 
 export const baseConfig = defineConfig({
   test: {

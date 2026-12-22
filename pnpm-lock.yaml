@@ -20,9 +20,6 @@ importers:
       '@types/node':
         specifier: ^20.0.0
         version: 20.19.43
-      dotenv:
-        specifier: ^18.0.0
-        version: 18.0.10
       husky:
         specifier: ^9.1.7
         version: 9.1.7
