@@ -154,7 +154,7 @@ When a request fails, the error's `cause` holds what the server answered: its er
 ```ts
 const { error } = await updateBucket('my-bucket', { access: 'public' });
 if (error) {
-  const cause = error.cause as TigrisHttpError | undefined;
+  const cause = (error as Error & { cause?: TigrisHttpError }).cause;
   console.error(error.message, cause?.name, cause?.$metadata.httpStatusCode);
 }
 ```
