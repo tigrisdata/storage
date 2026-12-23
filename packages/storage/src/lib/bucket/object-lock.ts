@@ -2,7 +2,7 @@ import {
   GetObjectLockConfigurationCommand,
   PutObjectLockConfigurationCommand,
 } from '@aws-sdk/client-s3';
-import { handleError } from '@shared/utils';
+import { handleError, withCause } from '@shared/index';
 import type { ObjectLockMode } from '../object/lock';
 import { createTigrisClient } from '../tigris-client';
 import type { TigrisStorageConfig, TigrisStorageResponse } from '../types';
@@ -58,8 +58,11 @@ function handleEnableError(error: unknown) {
   if (code === 'InvalidBucketState') {
     const reason = (error as Error)?.message;
     return {
-      error: new Error(
-        `Unable to enable Object Lock${reason ? ` (${reason})` : ''}. The bucket needs snapshots enabled first, and cannot be a fork, have merge sources, or be a shadow bucket.`
+      error: withCause(
+        new Error(
+          `Unable to enable Object Lock${reason ? ` (${reason})` : ''}. The bucket needs snapshots enabled first, and cannot be a fork, have merge sources, or be a shadow bucket.`
+        ),
+        error
       ),
     };
   }

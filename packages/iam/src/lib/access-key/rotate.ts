@@ -1,3 +1,4 @@
+import { replyError } from '@shared/index';
 import { createIAMClient, IAM_ENDPOINTS } from '../http-client';
 import type { TigrisIAMConfig, TigrisIAMResponse } from '../types';
 
@@ -50,8 +51,7 @@ export async function rotateAccessKey(
   if (response.error || response.data?.status !== 'success') {
     return {
       error:
-        response.error ??
-        new Error(response.data?.message ?? 'Unable to rotate access key'),
+        response.error ?? replyError(response, 'Unable to rotate access key'),
     };
   }
 

@@ -147,6 +147,18 @@ type TigrisStorageResponse<T, E> = {
 };
 ```
 
+### Error details
+
+When a request fails, the error's `cause` holds what the server answered: its error code as `name`, its message, and the HTTP status in `$metadata.httpStatusCode`. For bucket, fork and other calls that do not go through the AWS SDK, `cause.body` is the full reply as text. `put` and `purgeBucket` return the AWS SDK error itself, so read `error.cause ?? error`.
+
+```ts
+const { error } = await updateBucket('my-bucket', { access: 'public' });
+if (error) {
+  const cause = (error as Error & { cause?: TigrisHttpError }).cause;
+  console.error(error.message, cause?.name, cause?.$metadata.httpStatusCode);
+}
+```
+
 ### Example
 
 ```ts
@@ -1761,9 +1773,10 @@ getStats(options?: GetStatsOptions): Promise<TigrisStorageResponse<StatsResponse
 
 #### `options`
 
-| **Parameter** | **Required** | **Values**                                                                       |
-| ------------- | ------------ | -------------------------------------------------------------------------------- |
-| config        | No           | A configuration object to override the [default configuration](#authentication). |
+| **Parameter** | **Required** | **Values**                                                                                                                  |
+| ------------- | ------------ | --------------------------------------------------------------------------------------------------------------------------- |
+| include       | No           | Bucket details to load: `visibility`, `regions`, `type`, `forkInfo`. Default is all of them; pass `{}` for the totals only. |
+| config        | No           | A configuration object to override the [default configuration](#authentication).                                            |
 
 In case of successful `getStats`, the `data` property will be set and contains:
 
@@ -1794,6 +1807,12 @@ if (result.error) {
   console.log('Total storage:', result.data?.stats.totalStorageBytes, 'bytes');
   console.log('Buckets:', result.data?.buckets);
 }
+```
+
+#### Get only the totals
+
+```ts
+const result = await getStats({ include: {} });
 ```
 
 ## Low-level Multipart Uploads

@@ -2,6 +2,7 @@ import { fetchBucketListing } from '../bucket/listing';
 import type { Bucket } from '../bucket/types';
 import { getConfig } from '../config';
 import type { TigrisStorageConfig, TigrisStorageResponse } from '../types';
+import { toOperationError } from '../utils';
 import { listForksLegacy } from './_legacy';
 
 export type ListForksOptions = {
@@ -68,7 +69,7 @@ export async function listForks(
   });
 
   if (error) {
-    return { error: new Error(`Unable to list buckets ${error.message}`) };
+    return { error: toOperationError('Unable to list buckets', error) };
   }
 
   if (

@@ -1,5 +1,6 @@
 import { HeadObjectCommand } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
+import { withCause } from '@shared/index';
 import { getConfig } from '../config';
 import { createTigrisClient } from '../tigris-client';
 import type { TigrisStorageConfig, TigrisStorageResponse } from '../types';
@@ -97,8 +98,9 @@ export async function head(
         }
 
         return {
-          error: new Error(
-            'An error occurred while getting metadata of the object'
+          error: withCause(
+            new Error('An error occurred while getting metadata of the object'),
+            error
           ),
         };
       });

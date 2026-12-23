@@ -919,3 +919,84 @@ describe('signing service', () => {
     );
   });
 });
+
+describe('error cause', () => {
+  const failWith = async (body: string, init: ResponseInit) => {
+    fetchMock.mockImplementation(() => new Response(body, init));
+    const { error } = await makeClient().request({ method: 'GET', path: '/x' });
+    return error as Error & { cause?: unknown };
+  };
+
+  it.each([
+    [
+      'S3 JSON',
+      '{"Code":"NoSuchBucket","Message":"no bucket"}',
+      { message: 'no bucket', name: 'NoSuchBucket', reason: 'no bucket' },
+    ],
+    [
+      'IAM JSON',
+      '{"Error":{"Code":"AccessDenied","Message":"not yours"}}',
+      { message: 'Forbidden', name: 'AccessDenied', reason: 'not yours' },
+    ],
+    [
+      'IAM status JSON',
+      '{"status":"error","message":"not an admin"}',
+      { message: 'not an admin', name: 'Error', reason: 'not an admin' },
+    ],
+    [
+      'S3 XML',
+      '<?xml version="1.0"?><Error><Code>AccessDenied</Code><Message>no access</Message></Error>',
+      { message: 'no access', name: 'AccessDenied', reason: 'no access' },
+    ],
+    [
+      'STS XML',
+      '<ErrorResponse><Error><Code>InvalidAction</Code><Message>bad action</Message></Error></ErrorResponse>',
+      { message: 'bad action', name: 'InvalidAction', reason: 'bad action' },
+    ],
+    [
+      'HTML',
+      '<html><body>Bad gateway</body></html>',
+      { message: 'Forbidden', name: 'Error', reason: 'Forbidden' },
+    ],
+    [
+      'plain text',
+      'nope',
+      { message: 'Forbidden', name: 'Error', reason: 'Forbidden' },
+    ],
+    ['empty', '', { message: 'Forbidden', name: 'Error', reason: 'Forbidden' }],
+    [
+      'JSON null',
+      'null',
+      { message: 'Forbidden', name: 'Error', reason: 'Forbidden' },
+    ],
+  ])(
+    'carries the status, code and full reply of a %s body',
+    async (_label, body, expected) => {
+      const error = await failWith(body, {
+        status: 403,
+        statusText: 'Forbidden',
+      });
+
+      expect(error.message).toBe(expected.message);
+      expect(error.name).toBe('Error');
+      expect(error.cause).toBeInstanceOf(Error);
+      expect(error.cause).toMatchObject({
+        name: expected.name,
+        message: expected.reason,
+        $metadata: { httpStatusCode: 403 },
+        body,
+      });
+    }
+  );
+
+  it('hands the same error to the hooks', async () => {
+    const onError = vi.fn();
+    setTigrisHttpHooks({ onError });
+
+    const error = await failWith('{"Message":"no"}', { status: 400 });
+
+    expect(onError).toHaveBeenCalledWith(
+      expect.objectContaining({ error, message: 'no', status: 400 })
+    );
+  });
+});

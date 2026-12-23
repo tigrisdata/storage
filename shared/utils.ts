@@ -1,3 +1,5 @@
+import { rootCause, withCause } from './errors';
+
 /**
  * Executes an array of task functions with a concurrency limit.
  * Each task is a function that returns a Promise.
@@ -77,15 +79,14 @@ export const handleError = (error: Error) => {
     errorMessage = 'File not found in Tigris Storage';
   }
 
-  if (errorMessage) {
-    return {
-      error: new Error(errorMessage),
-    };
-  }
-
   return {
-    error: new Error(
-      error?.message || 'Unexpected error while processing request'
+    error: withCause(
+      new Error(
+        errorMessage ||
+          error?.message ||
+          'Unexpected error while processing request'
+      ),
+      rootCause(error)
     ),
   };
 };

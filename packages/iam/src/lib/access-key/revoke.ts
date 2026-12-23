@@ -1,3 +1,4 @@
+import { replyError } from '@shared/index';
 import { createIAMClient, IAM_ENDPOINTS } from '../http-client';
 import type { TigrisIAMConfig, TigrisIAMResponse } from '../types';
 
@@ -48,7 +49,7 @@ export async function revokeAllBucketRoles(
 
   if (response.data.status !== 'success') {
     return {
-      error: new Error(response.data.message ?? 'Failed to revoke roles'),
+      error: replyError(response, 'Failed to revoke roles'),
     };
   }
 

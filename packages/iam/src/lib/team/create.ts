@@ -1,3 +1,4 @@
+import { replyError } from '@shared/index';
 import { createIAMClient, IAM_ENDPOINTS } from '../http-client';
 import type { TigrisIAMConfig, TigrisIAMResponse } from '../types';
 
@@ -33,7 +34,7 @@ export async function createTeam(
     return { error: clientError };
   }
 
-  const { data, error } = await client.request<unknown, CreateTeamApiResponse>({
+  const response = await client.request<unknown, CreateTeamApiResponse>({
     method: 'POST',
     path: IAM_ENDPOINTS.teams,
     body: {
@@ -47,17 +48,17 @@ export async function createTeam(
     },
   });
 
-  if (error) {
-    return { error };
+  if (response.error) {
+    return { error: response.error };
   }
 
-  if (data.status === 'error') {
+  if (response.data.status === 'error') {
     return {
-      error: new Error(data.message ?? 'Failed to create team'),
+      error: replyError(response, 'Failed to create team'),
     };
   }
 
-  if (!data.result?.team_id) {
+  if (!response.data.result?.team_id) {
     return {
       error: new Error('Failed to create team'),
     };
@@ -65,7 +66,7 @@ export async function createTeam(
 
   return {
     data: {
-      teamId: data.result.team_id,
+      teamId: response.data.result.team_id,
     },
   };
 }

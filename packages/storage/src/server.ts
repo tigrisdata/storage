@@ -6,6 +6,7 @@ export {
   type RetryHookContext,
   type RetryOptions,
   setTigrisHttpHooks,
+  TigrisHttpError,
   type TigrisHttpHooks,
 } from '@shared/index';
 export type { TigrisConfig } from '@shared/types';
@@ -226,6 +227,7 @@ export {
 export {
   type GetStatsOptions,
   getStats,
+  type StatsInclude,
   type StatsResponse,
 } from './lib/stats';
 export {

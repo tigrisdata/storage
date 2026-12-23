@@ -4,7 +4,7 @@ import {
   PutObjectLegalHoldCommand,
   PutObjectRetentionCommand,
 } from '@aws-sdk/client-s3';
-import { handleError } from '@shared/utils';
+import { handleError, withCause } from '@shared/index';
 import { getConfig } from '../config';
 import { createTigrisClient } from '../tigris-client';
 import type { TigrisStorageConfig, TigrisStorageResponse } from '../types';
@@ -64,8 +64,11 @@ export function handleLockError(error: unknown) {
   if (code === 'AccessDenied') {
     const reason = (error as Error)?.message;
     return {
-      error: new Error(
-        `Access denied${reason ? ` (${reason})` : ''}. Check the caller's permissions, and whether Object Lock (a retention or legal hold) protects this version.`
+      error: withCause(
+        new Error(
+          `Access denied${reason ? ` (${reason})` : ''}. Check the caller's permissions, and whether Object Lock (a retention or legal hold) protects this version.`
+        ),
+        error
       ),
     };
   }

@@ -1,3 +1,4 @@
+import { checkSuccess } from '@shared/index';
 import { createIAMClient, IAM_ENDPOINTS } from '../http-client';
 import type { TigrisIAMConfig, TigrisIAMResponse } from '../types';
 
@@ -43,18 +44,16 @@ export async function deleteOrganization(
     >({
       method: 'DELETE',
       path: IAM_ENDPOINTS.deleteOrganization,
+      headers: { Accept: 'application/json' },
     });
 
     if (response.error) {
       return { error: response.error };
     }
 
-    if (response.data.status === 'error') {
-      return {
-        error: new Error(
-          response.data.message ?? 'Failed to delete organization'
-        ),
-      };
+    const failure = checkSuccess(response, 'Failed to delete organization');
+    if (failure) {
+      return { error: failure };
     }
 
     return { data: { id: organizationId } };

@@ -1,8 +1,10 @@
+import { checkSuccess } from '@shared/index';
 import { createIAMClient, IAM_ENDPOINTS } from '../http-client';
 import type { TigrisIAMConfig, TigrisIAMResponse } from '../types';
-import { listUsers } from './list';
+import { findOwner } from './find-owner';
 
 export type RemoveUserOptions = {
+  skipOwnerCheck?: boolean;
   config?: TigrisIAMConfig;
 };
 
@@ -21,25 +23,23 @@ export async function removeUser(
   userIds: string[],
   options?: RemoveUserOptions
 ): Promise<TigrisIAMResponse<void, Error>> {
-  const { data, error: listError } = await listUsers({
-    config: options?.config,
-  });
+  if (!options?.skipOwnerCheck) {
+    const { data: ownerId, error: ownerError } = await findOwner(
+      userIds,
+      options?.config
+    );
 
-  if (listError) {
-    return { error: listError };
-  }
+    if (ownerError) {
+      return { error: ownerError };
+    }
 
-  const ownerIds = new Set(
-    data.users.filter((u) => u.isOrgOwner).map((u) => u.userId)
-  );
-
-  const blockedOwner = userIds.find((id) => ownerIds.has(id));
-  if (blockedOwner) {
-    return {
-      error: new Error(
-        `Cannot remove organization owner (${blockedOwner}) from the organization`
-      ),
-    };
+    if (ownerId) {
+      return {
+        error: new Error(
+          `Cannot remove organization owner (${ownerId}) from the organization`
+        ),
+      };
+    }
   }
 
   const { data: client, error } = createIAMClient(options?.config);
@@ -64,10 +64,9 @@ export async function removeUser(
     return { error: response.error };
   }
 
-  if (response.data.status === 'error') {
-    return {
-      error: new Error(response.data.message ?? 'Failed to remove user'),
-    };
+  const failure = checkSuccess(response, 'Failed to remove user');
+  if (failure) {
+    return { error: failure };
   }
 
   return { data: undefined };

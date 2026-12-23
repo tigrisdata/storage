@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { encodeObjectKey, executeWithConcurrency } from './utils';
+import { withCause } from './errors';
+import { encodeObjectKey, executeWithConcurrency, handleError } from './utils';
 
 describe('executeWithConcurrency', () => {
   it('should execute all tasks and return results in order', async () => {
@@ -182,5 +183,38 @@ describe('encodeObjectKey', () => {
 
   it('handles empty input', () => {
     expect(encodeObjectKey('')).toBe('');
+  });
+});
+
+describe('handleError', () => {
+  const awsError = (code: string, message: string) =>
+    Object.assign(new Error(message), {
+      name: code,
+      Code: code,
+      $metadata: { httpStatusCode: 403 },
+    });
+
+  it.each([
+    ['AccessDenied', 'why', 'Access denied. Please check your credentials.'],
+    ['NoSuchKey', 'why', 'File not found in Tigris Storage'],
+    ['Other', 'why', 'why'],
+    ['Other', '', 'Unexpected error while processing request'],
+  ])(
+    'keeps the message for %s (%j) and adds the cause',
+    (code, message, expected) => {
+      const original = awsError(code, message);
+      const { error } = handleError(original);
+
+      expect(error.message).toBe(expected);
+      expect((error as Error & { cause?: unknown }).cause).toBe(original);
+    }
+  );
+
+  it("keeps the server's answer when the error already wraps one", () => {
+    const answer = awsError('AccessDenied', 'why');
+    const { error } = handleError(withCause(new Error('Forbidden'), answer));
+
+    expect(error.message).toBe('Forbidden');
+    expect((error as Error & { cause?: unknown }).cause).toBe(answer);
   });
 });

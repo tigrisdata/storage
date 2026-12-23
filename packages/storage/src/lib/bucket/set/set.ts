@@ -1,3 +1,4 @@
+import { replyError } from '@shared/index';
 import { createStorageClient } from '../../http-client';
 import type { TigrisStorageConfig, TigrisStorageResponse } from '../../types';
 import type { UpdateBucketResponse } from '../types';
@@ -38,16 +39,12 @@ export async function setBucketSettings(
   });
 
   if (response.error) {
-    return {
-      error: response.error.message
-        ? new Error(response.error.message)
-        : response.error,
-    };
+    return { error: response.error };
   }
 
   if (response.data.status === 'error') {
     return {
-      error: new Error(response.data.message ?? 'Failed to update bucket'),
+      error: replyError(response, 'Failed to update bucket'),
     };
   }
 

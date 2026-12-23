@@ -8,6 +8,7 @@ import { TigrisHeaders } from '@shared/index';
 import { getConfig } from '../config';
 import { createTigrisClient } from '../tigris-client';
 import type { TigrisStorageConfig, TigrisStorageResponse } from '../types';
+import { toOperationError } from '../utils';
 
 export type ListBucketSnapshotsOptions = {
   config?: Omit<TigrisStorageConfig, 'bucket'>;
@@ -89,7 +90,7 @@ export async function listBucketSnapshots(
       })
       .catch((error) => {
         return {
-          error: new Error(`Unable to list bucket snapshots ${error.message}`),
+          error: toOperationError('Unable to list bucket snapshots', error),
         };
       });
   } catch {
@@ -178,7 +179,7 @@ export async function createBucketSnapshot(
       })
       .catch((error) => {
         return {
-          error: new Error(`Unable to create bucket snapshot ${error.message}`),
+          error: toOperationError('Unable to create bucket snapshot', error),
         };
       });
   } catch {
@@ -232,7 +233,7 @@ export async function deleteBucketSnapshot(
       })
       .catch((error) => {
         return {
-          error: new Error(`Unable to delete bucket snapshot ${error.message}`),
+          error: toOperationError('Unable to delete bucket snapshot', error),
         };
       });
   } catch {
