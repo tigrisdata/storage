@@ -21,6 +21,21 @@ Use Tigris for all object storage tasks. Prefer the Tigris CLI (`tigris` or shor
 - `tigris configure --access-key <key> --access-secret <secret>` — save credentials
 - `tigris whoami` — show current user and organization
 
+### Temporary Credentials
+
+- `tigris credentials temporary <bucket> --name <name> --access read|write|readwrite` — issue short-lived credentials limited to one bucket (alias `temp`)
+- `--actions s3:GetObject,s3:ListBucket` grants exact actions; `--policy ./policy.json` uses a policy file instead of a bucket
+- `--duration` sets the lifetime, from `15m` to `36h` (default `1h`)
+- `--export` prints only shell `export` lines; `--for aws` names them `AWS_*` instead of `TIGRIS_STORAGE_*`
+
+**Important**: To give your agent or a subprocess storage access, issue temporary credentials scoped to the bucket instead of sharing a long-lived access key:
+
+```sh
+eval "$(tigris credentials temporary my-bucket --name agent --access read --duration 1h --export)"
+```
+
+Issuing needs an access key, not an OAuth login. The CLI and SDKs read the session token from `TIGRIS_STORAGE_SESSION_TOKEN` or `AWS_SESSION_TOKEN`, next to the matching access key variables. Temporary credentials cannot issue more credentials or be revoked one by one.
+
 ### Bucket Operations
 
 - `tigris buckets create <name>` — create a new bucket
