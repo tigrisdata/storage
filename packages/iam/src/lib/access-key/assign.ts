@@ -1,3 +1,4 @@
+import { replyError } from '@shared/index';
 import { createIAMClient, IAM_ENDPOINTS } from '../http-client';
 import type { TigrisIAMConfig, TigrisIAMResponse } from '../types';
 import { getAccessKey } from './get';
@@ -88,7 +89,7 @@ export async function assignBucketRoles(
 
   if (response.data.status !== 'success') {
     return {
-      error: new Error(response.data.message ?? 'Failed to assign roles'),
+      error: replyError(response, 'Failed to assign roles'),
     };
   }
 

@@ -1,3 +1,5 @@
+import { rootCause, withCause } from '@shared/errors';
+
 export const addRandomSuffix = (path: string) => {
   const pathParts = path.split('.');
   const extension = pathParts.length > 1 ? pathParts.pop() : '';
@@ -6,22 +8,15 @@ export const addRandomSuffix = (path: string) => {
 };
 
 /**
- * The error to return when an AWS SDK call fails. The message stays
- * `<context> <server message>`, as before. `cause` is the error the AWS SDK
- * threw, so callers can show the server's own message.
+ * The error to return when a request fails. The message stays
+ * `<context> <server message>`, as before. `cause` is the original
+ * failure, so callers can show the server's own message.
  */
-export function toS3OperationError(context: string, error: unknown): Error {
+export function toOperationError(context: string, error: unknown): Error {
   const message = error instanceof Error ? error.message : '';
-  const wrapped = new Error(message ? `${context} ${message}` : context);
 
-  // Hidden (non-enumerable) like a built-in `cause`, which the ES2020 lib this
-  // package targets cannot pass to the Error constructor.
-  Object.defineProperty(wrapped, 'cause', {
-    value: error,
-    enumerable: false,
-    writable: true,
-    configurable: true,
-  });
-
-  return wrapped;
+  return withCause(
+    new Error(message ? `${context} ${message}` : context),
+    rootCause(error)
+  );
 }

@@ -1,9 +1,9 @@
 import { CreateBucketCommand } from '@aws-sdk/client-s3';
 import type { HttpRequest } from '@aws-sdk/types';
-import { TigrisHeaders, toError } from '@shared/index';
+import { rootCause, TigrisHeaders, toError, withCause } from '@shared/index';
 import { createTigrisClient } from '../tigris-client';
 import type { TigrisStorageConfig, TigrisStorageResponse } from '../types';
-import { toS3OperationError } from '../utils';
+import { toOperationError } from '../utils';
 import type { BucketLocations, BucketSoftDelete, StorageClass } from './types';
 import { updateBucket } from './update';
 import { validateLocationValues } from './utils/regions';
@@ -220,8 +220,11 @@ export async function createBucket(
             // the same partial-failure message so a created-but-not-updated
             // bucket isn't misreported as a creation failure.
             return {
-              error: new Error(
-                `Bucket created but failed to set object ACL settings: ${toError(updateError).message}`
+              error: withCause(
+                new Error(
+                  `Bucket created but failed to set object ACL settings: ${toError(updateError).message}`
+                ),
+                rootCause(updateError)
               ),
             };
           }
@@ -245,7 +248,7 @@ export async function createBucket(
       })
       .catch((error) => {
         return {
-          error: toS3OperationError('Unable to create bucket', error),
+          error: toOperationError('Unable to create bucket', error),
         };
       });
   } catch {

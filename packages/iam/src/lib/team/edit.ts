@@ -1,3 +1,4 @@
+import { replyError } from '@shared/index';
 import { createIAMClient, IAM_ENDPOINTS } from '../http-client';
 import type { TigrisIAMConfig, TigrisIAMResponse } from '../types';
 import type { CreateTeamInput } from './create';
@@ -41,19 +42,19 @@ export async function editTeam(
     };
   }
 
-  const { data, error } = await client.request<unknown, EditTeamApiResponse>({
+  const response = await client.request<unknown, EditTeamApiResponse>({
     method: 'PATCH',
     path: `${IAM_ENDPOINTS.teams}/${teamId}`,
     body,
   });
 
-  if (error) {
-    return { error };
+  if (response.error) {
+    return { error: response.error };
   }
 
-  if (data.status === 'error') {
+  if (response.data.status === 'error') {
     return {
-      error: new Error(data.message ?? 'Failed to edit team'),
+      error: replyError(response, 'Failed to edit team'),
     };
   }
 

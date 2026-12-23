@@ -130,6 +130,7 @@ export async function getUsage(
       method: 'GET',
       path: IAM_ENDPOINTS.usage,
       query: { month },
+      headers: { Accept: 'application/json' },
     });
 
     if (response.error) {

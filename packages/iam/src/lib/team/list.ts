@@ -1,3 +1,4 @@
+import { checkSuccess } from '@shared/index';
 import { createIAMClient, IAM_ENDPOINTS } from '../http-client';
 import type { TigrisIAMConfig, TigrisIAMResponse } from '../types';
 
@@ -47,16 +48,16 @@ export async function listTeams(
   const response = await client.request<unknown, ListTeamsApiResponse>({
     method: 'GET',
     path: IAM_ENDPOINTS.teams,
+    headers: { Accept: 'application/json' },
   });
 
   if (response.error) {
     return { error: response.error };
   }
 
-  if (response.data.status === 'error') {
-    return {
-      error: new Error(response.data.message ?? 'Failed to list teams'),
-    };
+  const failure = checkSuccess(response, 'Failed to list teams');
+  if (failure) {
+    return { error: failure };
   }
 
   return {

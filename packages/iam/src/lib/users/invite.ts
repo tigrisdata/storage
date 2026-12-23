@@ -1,3 +1,4 @@
+import { checkSuccess } from '@shared/index';
 import { createIAMClient, IAM_ENDPOINTS } from '../http-client';
 import type { TigrisIAMConfig, TigrisIAMResponse } from '../types';
 
@@ -43,10 +44,9 @@ export async function inviteUser(
     return { error: response.error };
   }
 
-  if (response.data.status === 'error') {
-    return {
-      error: new Error(response.data.message ?? 'Failed to invite users'),
-    };
+  const failure = checkSuccess(response, 'Failed to invite users');
+  if (failure) {
+    return { error: failure };
   }
 
   return { data: undefined };

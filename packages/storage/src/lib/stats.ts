@@ -4,7 +4,19 @@ import type { TigrisStorageConfig, TigrisStorageResponse } from './types';
 
 export type GetStatsOptions = {
   paginationToken?: string;
+  include?: StatsInclude;
   config?: TigrisStorageConfig;
+};
+
+export type StatsInclude = Partial<
+  Record<'visibility' | 'regions' | 'type' | 'forkInfo', boolean>
+>;
+
+const ALL_DETAILS: StatsInclude = {
+  visibility: true,
+  regions: true,
+  type: true,
+  forkInfo: true,
 };
 
 export type StatsResponse = {
@@ -16,13 +28,15 @@ export type StatsResponse = {
 export async function getStats(
   options?: GetStatsOptions
 ): Promise<TigrisStorageResponse<StatsResponse, Error>> {
+  const include = options?.include ?? ALL_DETAILS;
+
   const { data, error } = await fetchBucketListing({
     flags: {
-      includeVisibility: true,
-      includeOwnerInfo: true,
-      includeRegionsInfo: true,
-      includeTypeInfo: true,
-      includeForkInfo: true,
+      includeVisibility: include.visibility,
+      includeOwnerInfo: !options?.include,
+      includeRegionsInfo: include.regions,
+      includeTypeInfo: include.type,
+      includeForkInfo: include.forkInfo,
       includeStats: true,
     },
     paginationToken: options?.paginationToken,

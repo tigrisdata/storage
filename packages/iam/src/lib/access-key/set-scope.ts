@@ -1,3 +1,4 @@
+import { replyError } from '@shared/index';
 import { createIAMClient, IAM_ENDPOINTS } from '../http-client';
 import type { TigrisIAMConfig, TigrisIAMResponse } from '../types';
 import { ACCESS_KEY_SCOPES, type AccessKeyScope, toWireScope } from './types';
@@ -59,9 +60,7 @@ export async function setAccessKeyScope(
 
     if (response.data.status !== 'success') {
       return {
-        error: new Error(
-          response.data.message ?? 'Failed to set the access key scope'
-        ),
+        error: replyError(response, 'Failed to set the access key scope'),
       };
     }
 

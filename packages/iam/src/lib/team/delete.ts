@@ -1,3 +1,4 @@
+import { replyError } from '@shared/index';
 import { createIAMClient, IAM_ENDPOINTS } from '../http-client';
 import type { TigrisIAMConfig } from '../types';
 
@@ -33,7 +34,7 @@ export async function deleteTeam(teamId: string, options?: DeleteTeamOptions) {
 
   if (response.data.status === 'error') {
     return {
-      error: new Error(response.data.message ?? 'Failed to delete team'),
+      error: replyError(response, 'Failed to delete team'),
     };
   }
 

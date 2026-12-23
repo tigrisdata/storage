@@ -1,4 +1,11 @@
 export { getEnvVar, isNode, missingConfigError } from './config';
+export {
+  checkSuccess,
+  replyError,
+  rootCause,
+  TigrisHttpError,
+  withCause,
+} from './errors';
 export { TigrisHeaders } from './headers';
 export {
   type HttpErrorContext,

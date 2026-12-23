@@ -1,3 +1,4 @@
+import { replyError } from '@shared/index';
 import { createStorageClient } from '../http-client';
 import type { TigrisStorageConfig, TigrisStorageResponse } from '../types';
 
@@ -38,6 +39,7 @@ export async function restoreBucket(
   >({
     method: 'POST',
     path: `/${bucketName}?restore`,
+    headers: { Accept: 'application/json' },
   });
 
   if (response.error) {
@@ -46,7 +48,7 @@ export async function restoreBucket(
 
   if (response.data?.status === 'error') {
     return {
-      error: new Error(response.data.message ?? 'Failed to restore bucket'),
+      error: replyError(response, 'Failed to restore bucket'),
     };
   }
 

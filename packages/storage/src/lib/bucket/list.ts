@@ -1,4 +1,5 @@
 import type { TigrisStorageConfig, TigrisStorageResponse } from '../types';
+import { toOperationError } from '../utils';
 import { fetchBucketListing } from './listing';
 import type { Bucket, BucketOwner } from './types';
 
@@ -39,7 +40,7 @@ export async function listBuckets(
   });
 
   if (error) {
-    return { error: new Error(`Unable to list buckets ${error.message}`) };
+    return { error: toOperationError('Unable to list buckets', error) };
   }
 
   return {

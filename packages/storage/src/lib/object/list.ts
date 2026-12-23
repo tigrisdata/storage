@@ -4,6 +4,7 @@ import { TigrisHeaders } from '@shared/index';
 import { getConfig, missingConfigError } from '../config';
 import { createTigrisClient } from '../tigris-client';
 import type { TigrisStorageConfig, TigrisStorageResponse } from '../types';
+import { toOperationError } from '../utils';
 import {
   addListMetadataMiddleware,
   addSnapshotVersionMiddleware,
@@ -146,7 +147,7 @@ export async function list(
       })
       .catch((error) => {
         return {
-          error: new Error(`Unable to list objects ${error.message}`),
+          error: toOperationError('Unable to list objects', error),
         };
       });
   } catch {

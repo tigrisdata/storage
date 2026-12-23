@@ -1,3 +1,4 @@
+import { replyError } from '@shared/index';
 import { createIAMClient, IAM_ENDPOINTS } from '../http-client';
 import type { TigrisIAMConfig, TigrisIAMResponse } from '../types';
 
@@ -43,7 +44,7 @@ export async function listOrganizations(
 
   if (response.data.status === 'error') {
     return {
-      error: new Error(response.data.message ?? 'Failed to list organizations'),
+      error: replyError(response, 'Failed to list organizations'),
     };
   }
 

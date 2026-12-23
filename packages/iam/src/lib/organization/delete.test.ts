@@ -33,6 +33,7 @@ describe('deleteOrganization', () => {
     expect(request).toHaveBeenCalledWith({
       method: 'DELETE',
       path: '/tigris-iam/namespaces',
+      headers: { Accept: 'application/json' },
     });
   });
 

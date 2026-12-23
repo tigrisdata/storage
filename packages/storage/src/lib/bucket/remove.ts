@@ -2,7 +2,7 @@ import { DeleteBucketCommand } from '@aws-sdk/client-s3';
 import type { HttpRequest } from '@aws-sdk/types';
 import { createTigrisClient } from '../tigris-client';
 import type { TigrisStorageConfig, TigrisStorageResponse } from '../types';
-import { toS3OperationError } from '../utils';
+import { toOperationError } from '../utils';
 
 export type RemoveBucketOptions = {
   force?: boolean;
@@ -49,7 +49,7 @@ export async function removeBucket(
         return { data: undefined };
       })
       .catch((error) => {
-        return { error: toS3OperationError('Unable to remove bucket', error) };
+        return { error: toOperationError('Unable to remove bucket', error) };
       });
   } catch {
     return { error: new Error('Unable to remove bucket') };

@@ -1,6 +1,7 @@
 import { Sha256 } from '@aws-crypto/sha256-js';
 import { parseXML } from '@aws-sdk/xml-builder';
 import { SignatureV4 } from '@smithy/signature-v4';
+import { TigrisHttpError, withCause } from './errors';
 import { TigrisHeaders } from './headers';
 import {
   emitHook,
@@ -172,24 +173,28 @@ function retryCacheKey(config: RetryConfig | undefined): string | undefined {
   ].join(':');
 }
 
-type XmlError = { Message?: unknown };
+type ErrorDetail = { Code?: unknown; Message?: unknown };
 
-/**
- * `Message` from an S3 error (`<Error>`) or an STS one
- * (`<ErrorResponse><Error>`), parsed with the AWS SDK's own XML parser.
- */
-function xmlErrorMessage(text: string): string | undefined {
+type ErrorReply = ErrorDetail & {
+  code?: unknown;
+  message?: unknown;
+  Error?: ErrorDetail;
+  ErrorResponse?: { Error?: ErrorDetail };
+};
+
+const isXML = (text: string) => text.trimStart().startsWith('<');
+
+/** An error body as XML, parsed with the AWS SDK's own parser, or as JSON. */
+function parseErrorReply(text: string): ErrorReply | undefined {
   try {
-    const root = parseXML(text) as {
-      Error?: XmlError;
-      ErrorResponse?: { Error?: XmlError };
-    };
-    const message = (root?.Error ?? root?.ErrorResponse?.Error)?.Message;
-    return typeof message === 'string' ? message.trim() : undefined;
+    return (isXML(text) ? parseXML(text) : JSON.parse(text)) as ErrorReply;
   } catch {
     return undefined;
   }
 }
+
+const nonEmptyString = (value: unknown): string | undefined =>
+  (typeof value === 'string' && value.trim()) || undefined;
 
 /** Read a body without letting a mid-stream failure mask the real error. */
 async function safeText(response: Response): Promise<string> {
@@ -201,30 +206,33 @@ async function safeText(response: Response): Promise<string> {
 }
 
 /**
- * The reason in an error body, else the status text. S3-style errors carry
- * `Message`, as JSON or as an XML element (S3 and STS errors); the IAM
- * gateway writes `{ status: "error", message }`.
+ * The error for a failed response. Its message is the reason in the body, else
+ * the status text. S3-style errors carry `Message`, as JSON or as an XML
+ * element (S3 and STS errors); the IAM gateway writes
+ * `{ status: "error", message }`. The `cause` carries the whole answer.
  */
-function extractErrorMessage(text: string, statusText: string): string {
-  if (text.trimStart().startsWith('<')) {
-    return xmlErrorMessage(text) || statusText || 'Unknown error';
-  }
+function httpError(response: Response, text: string): Error {
+  const reply = parseErrorReply(text);
+  const detail = reply?.Error ?? reply?.ErrorResponse?.Error;
+  const reason = isXML(text)
+    ? nonEmptyString(detail?.Message)
+    : ((reply?.Message || reply?.message) as string | undefined);
+  // `||`, not `??`: an empty message or an empty `statusText` should
+  // fall through rather than produce `new Error('')`. `fetch` leaves
+  // `statusText` empty for HTTP/2 responses, which have no reason phrase.
+  const message = reason || response.statusText || 'Unknown error';
 
-  if (text) {
-    try {
-      const parsed = JSON.parse(text) as { Message?: string; message?: string };
-      // `||`, not `??`: an empty message or an empty `statusText` should
-      // fall through rather than produce `new Error('')`. `fetch` leaves
-      // `statusText` empty for HTTP/2 responses, which have no reason phrase.
-      return (
-        parsed?.Message || parsed?.message || statusText || 'Unknown error'
-      );
-    } catch {
-      // Not JSON — fall through to the status text, as before.
-    }
-  }
-
-  return statusText || 'Unknown error';
+  return withCause(
+    new Error(message),
+    new TigrisHttpError(nonEmptyString(detail?.Message) ?? message, {
+      status: response.status,
+      body: text,
+      code:
+        nonEmptyString(detail?.Code) ??
+        nonEmptyString(reply?.Code) ??
+        nonEmptyString(reply?.code),
+    })
+  );
 }
 
 export function createTigrisHttpClient(
@@ -446,8 +454,7 @@ export function createTigrisHttpClient(
 
         if (!response.ok) {
           const text = await safeText(response);
-          const message = extractErrorMessage(text, response.statusText);
-          const error = new Error(message);
+          const error = httpError(response, text);
 
           const context = {
             method: req.method,
@@ -466,7 +473,7 @@ export function createTigrisHttpClient(
               attempt,
               response.headers.get('retry-after')
             );
-            emitRetry(attempt, delayMs, message, error, response.status);
+            emitRetry(attempt, delayMs, error.message, error, response.status);
             await sleep(delayMs, req.signal);
             continue;
           }
@@ -474,7 +481,7 @@ export function createTigrisHttpClient(
           emitError(
             retryable ? 'retries_exhausted' : 'http_error',
             attempt,
-            message,
+            error.message,
             error,
             response.status
           );

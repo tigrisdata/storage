@@ -130,11 +130,7 @@ export async function getPresignedUrl(
   });
 
   if (response.error) {
-    return {
-      error: response.error.message
-        ? new Error(response.error.message)
-        : response.error,
-    };
+    return { error: response.error };
   }
 
   return {

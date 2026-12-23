@@ -1,8 +1,10 @@
+import { checkSuccess } from '@shared/index';
 import { createIAMClient, IAM_ENDPOINTS } from '../http-client';
 import type { TigrisIAMConfig, TigrisIAMResponse } from '../types';
-import { listUsers } from './list';
+import { findOwner } from './find-owner';
 
 export type UpdateUserRoleOptions = {
+  skipOwnerCheck?: boolean;
   config?: TigrisIAMConfig;
 };
 
@@ -21,26 +23,24 @@ export async function updateUserRole(
   roles: Array<{ userId: string; role: 'member' | 'admin' }>,
   options?: UpdateUserRoleOptions
 ): Promise<TigrisIAMResponse<void, Error>> {
-  const demotions = roles.filter((r) => r.role === 'member');
+  const demotedIds = roles
+    .filter(({ role }) => role === 'member')
+    .map(({ userId }) => userId);
 
-  if (demotions.length > 0) {
-    const { data, error: listError } = await listUsers({
-      config: options?.config,
-    });
-
-    if (listError) {
-      return { error: listError };
-    }
-
-    const ownerIds = new Set(
-      data.users.filter((u) => u.isOrgOwner).map((u) => u.userId)
+  if (demotedIds.length > 0 && !options?.skipOwnerCheck) {
+    const { data: ownerId, error: ownerError } = await findOwner(
+      demotedIds,
+      options?.config
     );
 
-    const blockedOwner = demotions.find((d) => ownerIds.has(d.userId));
-    if (blockedOwner) {
+    if (ownerError) {
+      return { error: ownerError };
+    }
+
+    if (ownerId) {
       return {
         error: new Error(
-          `Cannot demote organization owner (${blockedOwner.userId}) from admin`
+          `Cannot demote organization owner (${ownerId}) from admin`
         ),
       };
     }
@@ -76,10 +76,9 @@ export async function updateUserRole(
     return { error: response.error };
   }
 
-  if (response.data.status === 'error') {
-    return {
-      error: new Error(response.data.message ?? 'Failed to update user roles'),
-    };
+  const failure = checkSuccess(response, 'Failed to update user roles');
+  if (failure) {
+    return { error: failure };
   }
 
   return { data: undefined };

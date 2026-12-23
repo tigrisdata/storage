@@ -76,6 +76,7 @@ describe('getUsage', () => {
       method: 'GET',
       path: IAM_ENDPOINTS.usage,
       query: { month: '2026-09' },
+      headers: { Accept: 'application/json' },
     });
     expect(result.data).toMatchObject({
       customerId: 'org-selected',
