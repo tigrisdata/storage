@@ -1,5 +1,14 @@
 # @tigrisdata/storage
 
+## 3.30.0
+
+### Minor Changes
+
+- [#465](https://github.com/tigrisdata/storage/pull/465) [`cf7c7de`](https://github.com/tigrisdata/storage/commit/cf7c7de53234f454753b89cbf26528339973a2fd) Thanks [@tahakhan](https://github.com/tahakhan)! - Errors now carry the server's answer as `cause`: its error code as `name`, its message, the HTTP status in `$metadata.httpStatusCode`, and, for calls that do not go through the AWS SDK, the full reply in `body`. Error messages and names are unchanged.
+  - `@tigrisdata/iam`: `updateUserRole` and `removeUser` take `skipOwnerCheck` to skip the request that looks up the organization owner; the check stays on by default. `inviteUser`, `updateUserRole`, `removeUser`, `deleteOrganization` and `listTeams` succeed only when the server answers `status: "success"`.
+  - `@tigrisdata/iam`: `listTeams`, `deleteOrganization` and `getUsage` ask for JSON, so a refused request reports the server's reason.
+  - `@tigrisdata/storage`: `getStats` takes `include` to choose which bucket details to load; the default is still all of them. `restoreBucket` asks for JSON.
+
 ## 3.29.0
 
 ### Minor Changes
