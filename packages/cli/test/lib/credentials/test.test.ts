@@ -47,7 +47,9 @@ afterEach(() => {
 
 const denied = () =>
   vi.mocked(list).mockResolvedValue({
-    error: new Error('Unable to list objects Access Denied.'),
+    error: new Error('Unable to list objects not yours', {
+      cause: Object.assign(new Error('not yours'), { name: 'AccessDenied' }),
+    }),
   });
 
 describe('credentials test with temporary credentials', () => {
