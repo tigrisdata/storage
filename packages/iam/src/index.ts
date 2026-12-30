@@ -38,6 +38,10 @@ export {
   removeAccessKey,
 } from './lib/access-key/remove';
 export {
+  type RenameAccessKeyOptions,
+  renameAccessKey,
+} from './lib/access-key/rename';
+export {
   type RevokeAllBucketRolesOptions,
   revokeAllBucketRoles,
 } from './lib/access-key/revoke';

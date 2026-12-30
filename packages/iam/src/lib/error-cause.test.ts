@@ -17,6 +17,7 @@ const calls: Array<[string, () => Promise<{ error?: Error }>]> = [
   ['getAccessKey', () => iam.getAccessKey('k', { config })],
   ['listAccessKeys', () => iam.listAccessKeys({ config })],
   ['removeAccessKey', () => iam.removeAccessKey('k', { config })],
+  ['renameAccessKey', () => iam.renameAccessKey('k', 'n', { config })],
   ['rotateAccessKey', () => iam.rotateAccessKey('k', { config })],
   [
     'setAccessKeyScope',
