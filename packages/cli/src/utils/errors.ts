@@ -136,6 +136,16 @@ function extractMessage(error: unknown): string {
   return String(error);
 }
 
+// The names a reply without an error code gets: from our client, then the AWS SDK.
+const UNCODED_NAMES = ['Error', 'Unknown'];
+
+function isUncodedRefusal(server: ServerError | undefined): boolean {
+  return (
+    server?.$metadata.httpStatusCode === 403 &&
+    UNCODED_NAMES.includes(server.name)
+  );
+}
+
 export function classifyError(error: unknown): ClassifiedError {
   const message = extractMessage(error);
   const server = serverError(error);
@@ -150,7 +160,7 @@ export function classifyError(error: unknown): ClassifiedError {
     };
   }
 
-  if (matchesAny(searchable, PERMISSION_PATTERNS)) {
+  if (isUncodedRefusal(server) || matchesAny(searchable, PERMISSION_PATTERNS)) {
     // Temporary credentials allow only what their policy grants, on one
     // bucket, and nothing beyond objects; that is the likely cause.
     return {

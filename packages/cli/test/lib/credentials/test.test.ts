@@ -78,6 +78,7 @@ describe('credentials test with temporary credentials', () => {
     'InvalidAccessKeyId',
     'SignatureDoesNotMatch',
     'RequestTimeTooSkewed',
+    'Unknown',
   ])('fails on credentials the gateway refuses with %s', async (code) => {
     const cause = Object.assign(new Error('Refused'), {
       name: code,

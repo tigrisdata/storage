@@ -168,6 +168,8 @@ describe('classifyError', () => {
       ['Rate exceeded', 'Throttling', 400, ExitCode.RateLimit],
       ['Please reduce your request rate.', 'SlowDown', 503, ExitCode.RateLimit],
       ['Not yours', 'AccessDenied', 403, ExitCode.AuthFailure],
+      ['not an admin', 'Error', 403, ExitCode.AuthFailure],
+      ['UnknownError', 'Unknown', 403, ExitCode.AuthFailure],
       ['No such key', 'InvalidAccessKeyId', 403, ExitCode.AuthFailure],
       ['Wrong signature', 'SignatureDoesNotMatch', 403, ExitCode.AuthFailure],
       ['Clock is off', 'RequestTimeTooSkewed', 403, ExitCode.AuthFailure],
