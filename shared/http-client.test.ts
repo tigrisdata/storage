@@ -936,7 +936,7 @@ describe('error cause', () => {
     [
       'IAM JSON',
       '{"Error":{"Code":"AccessDenied","Message":"not yours"}}',
-      { message: 'Forbidden', name: 'AccessDenied', reason: 'not yours' },
+      { message: 'not yours', name: 'AccessDenied', reason: 'not yours' },
     ],
     [
       'IAM status JSON',

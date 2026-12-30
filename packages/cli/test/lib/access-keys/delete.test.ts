@@ -99,6 +99,22 @@ describe('access-keys delete', () => {
     });
   });
 
+  it('exits with the code of the server error behind a failure', async () => {
+    const cause = Object.assign(new Error('Rate exceeded'), {
+      name: 'Throttling',
+      $metadata: { httpStatusCode: 400 },
+    });
+    vi.mocked(removeAccessKey).mockResolvedValueOnce({
+      error: Object.assign(new Error('Rate exceeded'), { cause }),
+    });
+
+    await expect(remove({ id: 'tid_a', yes: true })).rejects.toThrow(
+      ExitSignal
+    );
+
+    expect(process.exit).toHaveBeenCalledWith(4);
+  });
+
   it('does nothing when the confirmation is declined', async () => {
     vi.mocked(confirm).mockResolvedValueOnce(false);
     await remove({ id: ['tid_a', 'tid_b'] });

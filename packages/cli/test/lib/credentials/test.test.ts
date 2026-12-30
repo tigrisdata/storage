@@ -47,7 +47,9 @@ afterEach(() => {
 
 const denied = () =>
   vi.mocked(list).mockResolvedValue({
-    error: new Error('Unable to list objects Access Denied.'),
+    error: new Error('Unable to list objects not yours', {
+      cause: Object.assign(new Error('not yours'), { name: 'AccessDenied' }),
+    }),
   });
 
 describe('credentials test with temporary credentials', () => {
@@ -74,11 +76,18 @@ describe('credentials test with temporary credentials', () => {
     });
   });
 
-  it('fails on credentials the gateway does not accept', async () => {
+  it.each([
+    'InvalidAccessKeyId',
+    'SignatureDoesNotMatch',
+    'RequestTimeTooSkewed',
+    'Unknown',
+  ])('fails on credentials the gateway refuses with %s', async (code) => {
+    const cause = Object.assign(new Error('Refused'), {
+      name: code,
+      $metadata: { httpStatusCode: 403 },
+    });
     vi.mocked(list).mockResolvedValue({
-      error: new Error(
-        'Unable to list objects The AWS Access Key Id you provided does not exist in our records.'
-      ),
+      error: new Error('Unable to list objects Refused', { cause }),
     });
 
     await expect(test({ bucket: 'my-bucket' })).rejects.toBeInstanceOf(

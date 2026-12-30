@@ -1,6 +1,5 @@
 import { getStorageConfigWithOrg } from '@auth/provider.js';
 import { list, listBuckets } from '@tigrisdata/storage';
-import { classifyError } from '@utils/errors.js';
 import { exitWithError, failWithError } from '@utils/exit.js';
 import {
   msg,
@@ -49,7 +48,10 @@ export default async function test(options: Record<string, unknown>) {
     // Temporary credentials that are wrong or expired are refused before
     // any policy applies. A denial means they signed in, and their policy
     // simply doesn't grant listing, as with write-only credentials.
-    if (error && temporary && classifyError(error).category === 'permission') {
+    if (
+      temporary &&
+      (error?.cause as Error | undefined)?.name === 'AccessDenied'
+    ) {
       if (format === 'json') {
         console.log(JSON.stringify({ valid: true, bucket, canList: false }));
       } else {

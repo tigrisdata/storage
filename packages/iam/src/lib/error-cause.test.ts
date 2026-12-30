@@ -64,7 +64,7 @@ describe('a refused request', () => {
 
       const { error } = await call();
 
-      expect(error?.message).toBe('Forbidden');
+      expect(error?.message).toBe('not yours');
       expect(error?.name).toBe('Error');
       expect((error as Error & { cause?: unknown }).cause).toMatchObject({
         name: 'AccessDenied',

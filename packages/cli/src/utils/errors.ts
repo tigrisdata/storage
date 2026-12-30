@@ -28,9 +28,16 @@ const AUTH_PATTERNS: RegExp[] = [
   /token refresh failed/i,
   /please run "tigris login/i,
   /logged in via OAuth/i,
+  /InvalidAccessKeyId/,
+  /SignatureDoesNotMatch/,
+  /RequestTimeTooSkewed/,
 ];
 
-const PERMISSION_PATTERNS: RegExp[] = [/access denied/i, /forbidden/i];
+const PERMISSION_PATTERNS: RegExp[] = [
+  /access denied/i,
+  /AccessDenied/,
+  /forbidden/i,
+];
 
 const NOT_FOUND_PATTERNS: RegExp[] = [
   /NoSuchBucket/,
@@ -112,6 +119,15 @@ function hasMessage(error: unknown): error is { message: string } {
   );
 }
 
+type ServerError = Error & { $metadata: { httpStatusCode?: number } };
+
+function serverError(error: unknown): ServerError | undefined {
+  const cause = (error as { cause?: unknown } | null | undefined)?.cause;
+  return [cause, error].find(
+    (e): e is ServerError => e instanceof Error && '$metadata' in e
+  );
+}
+
 function extractMessage(error: unknown): string {
   if (error instanceof Error) return error.message;
   if (hasMessage(error)) return error.message;
@@ -120,10 +136,22 @@ function extractMessage(error: unknown): string {
   return String(error);
 }
 
+// The names a reply without an error code gets: from our client, then the AWS SDK.
+const UNCODED_NAMES = ['Error', 'Unknown'];
+
+function isUncodedRefusal(server: ServerError | undefined): boolean {
+  return (
+    server?.$metadata.httpStatusCode === 403 &&
+    UNCODED_NAMES.includes(server.name)
+  );
+}
+
 export function classifyError(error: unknown): ClassifiedError {
   const message = extractMessage(error);
+  const server = serverError(error);
+  const searchable = `${message} ${server?.name ?? ''}`;
 
-  if (matchesAny(message, AUTH_PATTERNS)) {
+  if (matchesAny(searchable, AUTH_PATTERNS)) {
     return {
       exitCode: ExitCode.AuthFailure,
       category: 'auth',
@@ -132,7 +160,7 @@ export function classifyError(error: unknown): ClassifiedError {
     };
   }
 
-  if (matchesAny(message, PERMISSION_PATTERNS)) {
+  if (isUncodedRefusal(server) || matchesAny(searchable, PERMISSION_PATTERNS)) {
     // Temporary credentials allow only what their policy grants, on one
     // bucket, and nothing beyond objects; that is the likely cause.
     return {
@@ -154,7 +182,10 @@ export function classifyError(error: unknown): ClassifiedError {
     };
   }
 
-  if (matchesAny(message, RATE_LIMIT_PATTERNS)) {
+  if (
+    server?.$metadata.httpStatusCode === 429 ||
+    matchesAny(searchable, RATE_LIMIT_PATTERNS)
+  ) {
     return {
       exitCode: ExitCode.RateLimit,
       category: 'rate_limit',
