@@ -100,7 +100,10 @@ describe('access-keys delete', () => {
   });
 
   it('exits with the code of the server error behind a failure', async () => {
-    const cause = { name: 'Throttling', $metadata: { httpStatusCode: 400 } };
+    const cause = Object.assign(new Error('Rate exceeded'), {
+      name: 'Throttling',
+      $metadata: { httpStatusCode: 400 },
+    });
     vi.mocked(removeAccessKey).mockResolvedValueOnce({
       error: Object.assign(new Error('Rate exceeded'), { cause }),
     });

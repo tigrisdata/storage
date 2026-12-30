@@ -158,26 +158,31 @@ describe('classifyError', () => {
   });
 
   describe('server error behind the message', () => {
-    const serverError = (message: string, code: string, status: number) =>
+    const sdkError = (message: string, code: string, status: number) =>
       Object.assign(new Error(message), {
-        cause: Object.assign(new Error(message), {
-          name: code,
-          $metadata: { httpStatusCode: status },
-        }),
+        name: code,
+        $metadata: { httpStatusCode: status },
       });
 
     it.each([
       ['Rate exceeded', 'Throttling', 400, ExitCode.RateLimit],
       ['Please reduce your request rate.', 'SlowDown', 503, ExitCode.RateLimit],
       ['Not yours', 'AccessDenied', 403, ExitCode.AuthFailure],
+      ['No such key', 'InvalidAccessKeyId', 403, ExitCode.AuthFailure],
+      ['Wrong signature', 'SignatureDoesNotMatch', 403, ExitCode.AuthFailure],
+      ['Clock is off', 'RequestTimeTooSkewed', 403, ExitCode.AuthFailure],
+      ['Object is archived', 'InvalidObjectState', 403, ExitCode.GeneralError],
       ['Access key limit reached', 'LimitExceeded', 409, ExitCode.GeneralError],
       ['Access key limit reached', 'LimitExceeded', 429, ExitCode.RateLimit],
     ])(
       'classifies "%s" (%s, %i) with exit code %i',
       (message, code, status, exitCode) => {
-        const result = classifyError(serverError(message, code, status));
-        expect(result.exitCode).toBe(exitCode);
-        expect(result.message).toBe(message);
+        const cause = sdkError(message, code, status);
+        for (const error of [new Error(message, { cause }), cause]) {
+          const result = classifyError(error);
+          expect(result.exitCode).toBe(exitCode);
+          expect(result.message).toBe(message);
+        }
       }
     );
   });
