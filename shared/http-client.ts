@@ -209,14 +209,16 @@ async function safeText(response: Response): Promise<string> {
  * The error for a failed response. Its message is the reason in the body, else
  * the status text. S3-style errors carry `Message`, as JSON or as an XML
  * element (S3 and STS errors); the IAM gateway writes
- * `{ status: "error", message }`. The `cause` carries the whole answer.
+ * `{ status: "error", message }` or nests `Message` in `Error`. The `cause`
+ * carries the whole answer.
  */
 function httpError(response: Response, text: string): Error {
   const reply = parseErrorReply(text);
   const detail = reply?.Error ?? reply?.ErrorResponse?.Error;
   const reason = isXML(text)
     ? nonEmptyString(detail?.Message)
-    : ((reply?.Message || reply?.message) as string | undefined);
+    : ((reply?.Message || reply?.message) as string | undefined) ||
+      nonEmptyString(detail?.Message);
   // `||`, not `??`: an empty message or an empty `statusText` should
   // fall through rather than produce `new Error('')`. `fetch` leaves
   // `statusText` empty for HTTP/2 responses, which have no reason phrase.

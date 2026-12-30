@@ -157,6 +157,30 @@ describe('classifyError', () => {
     });
   });
 
+  describe('server error behind the message', () => {
+    const serverError = (message: string, code: string, status: number) =>
+      Object.assign(new Error(message), {
+        cause: Object.assign(new Error(message), {
+          name: code,
+          $metadata: { httpStatusCode: status },
+        }),
+      });
+
+    it.each([
+      ['Rate exceeded', 'Throttling', 400, ExitCode.RateLimit],
+      ['Please reduce your request rate.', 'SlowDown', 503, ExitCode.RateLimit],
+      ['Not yours', 'AccessDenied', 403, ExitCode.AuthFailure],
+      ['Access key limit reached', 'LimitExceeded', 409, ExitCode.GeneralError],
+    ])(
+      'classifies "%s" (%s, %i) with exit code %i',
+      (message, code, status, exitCode) => {
+        const result = classifyError(serverError(message, code, status));
+        expect(result.exitCode).toBe(exitCode);
+        expect(result.message).toBe(message);
+      }
+    );
+  });
+
   describe('input types', () => {
     it('handles Error objects', () => {
       const result = classifyError(new Error('NoSuchBucket'));

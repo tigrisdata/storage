@@ -48,12 +48,14 @@ export default async function remove(options: Record<string, unknown>) {
 
   const deleted: string[] = [];
   const errors: { id: string; error: string }[] = [];
+  let firstError: Error | undefined;
   for (const id of ids) {
     const { error } = await removeAccessKey(id, { config });
 
     if (error) {
       printFailure(context, error.message, { id });
       errors.push({ id, error: error.message });
+      firstError ??= error;
     } else {
       deleted.push(id);
       printSuccess(context, { id });
@@ -71,8 +73,8 @@ export default async function remove(options: Record<string, unknown>) {
     console.log(JSON.stringify(output));
   }
 
-  if (errors.length > 0) {
-    exitWithError(errors[0].error, context);
+  if (firstError) {
+    exitWithError(firstError, context);
   }
 
   printNextActions(context);
