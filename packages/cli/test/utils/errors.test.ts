@@ -171,6 +171,7 @@ describe('classifyError', () => {
       ['Please reduce your request rate.', 'SlowDown', 503, ExitCode.RateLimit],
       ['Not yours', 'AccessDenied', 403, ExitCode.AuthFailure],
       ['Access key limit reached', 'LimitExceeded', 409, ExitCode.GeneralError],
+      ['Access key limit reached', 'LimitExceeded', 429, ExitCode.RateLimit],
     ])(
       'classifies "%s" (%s, %i) with exit code %i',
       (message, code, status, exitCode) => {

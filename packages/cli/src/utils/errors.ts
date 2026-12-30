@@ -125,6 +125,7 @@ function extractMessage(error: unknown): string {
 export function classifyError(error: unknown): ClassifiedError {
   const message = extractMessage(error);
   const cause = (error as { cause?: ServerError } | null | undefined)?.cause;
+  const status = cause?.$metadata?.httpStatusCode;
 
   if (matchesAny(message, AUTH_PATTERNS)) {
     return {
@@ -135,10 +136,7 @@ export function classifyError(error: unknown): ClassifiedError {
     };
   }
 
-  if (
-    cause?.$metadata?.httpStatusCode === 403 ||
-    matchesAny(message, PERMISSION_PATTERNS)
-  ) {
+  if (status === 403 || matchesAny(message, PERMISSION_PATTERNS)) {
     // Temporary credentials allow only what their policy grants, on one
     // bucket, and nothing beyond objects; that is the likely cause.
     return {
@@ -160,7 +158,10 @@ export function classifyError(error: unknown): ClassifiedError {
     };
   }
 
-  if (matchesAny(`${message} ${cause?.name ?? ''}`, RATE_LIMIT_PATTERNS)) {
+  if (
+    status === 429 ||
+    matchesAny(`${message} ${cause?.name ?? ''}`, RATE_LIMIT_PATTERNS)
+  ) {
     return {
       exitCode: ExitCode.RateLimit,
       category: 'rate_limit',
