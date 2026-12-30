@@ -25,6 +25,7 @@ export const IAM_ENDPOINTS = {
   getAccessKey: '/?Detailed',
   listAccessKeys: '/?Detailed',
   removeAccessKey: '/?Action=DeleteAccessKey',
+  renameAccessKey: '/?Action=RenameAccessKey',
   revokeAccessKey: '/?Action=UpdateAccessKeyWithBucketsRole',
   rotateAccessKey: '/?Action=RotateAccessKey',
   // Policies
