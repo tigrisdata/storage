@@ -1,5 +1,15 @@
 # @tigrisdata/cli
 
+## 3.21.2
+
+### Patch Changes
+
+- [#472](https://github.com/tigrisdata/storage/pull/472) [`2da9eaf`](https://github.com/tigrisdata/storage/commit/2da9eaf7fae6a464da06cfeb29a784c28399cd81) Thanks [@MantasMiksys](https://github.com/MantasMiksys)! - Failed IAM requests now report the server's reason in the error message instead of the HTTP status text, for example `Rate exceeded` instead of `Bad Request`.
+  - `@tigrisdata/cli`: throttled requests exit with code 4, and requests refused for missing permissions, an unknown access key, a wrong signature or a wrong clock exit with code 2.
+- Updated dependencies [[`2da9eaf`](https://github.com/tigrisdata/storage/commit/2da9eaf7fae6a464da06cfeb29a784c28399cd81)]:
+  - @tigrisdata/storage@3.30.1
+  - @tigrisdata/iam@2.10.1
+
 ## 3.21.1
 
 ### Patch Changes
