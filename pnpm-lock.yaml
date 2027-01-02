@@ -119,7 +119,7 @@ importers:
         version: 2.4.1
       jose:
         specifier: ^6.2.3
-        version: 6.3.1
+        version: 6.3.2
       jsonc-parser:
         specifier: ^3.3.1
         version: 3.3.1
@@ -2005,8 +2005,8 @@ packages:
   jju@1.4.0:
     resolution: {integrity: sha512-8wb9Yw966OSxApiCt0K3yNJL8pnNeIv+OEq2YMidz4FKP6nonSRoOXc80iXY4JaN2FC11B9qsNmDsm+ZOfMROA==}
 
-  jose@6.3.1:
-    resolution: {integrity: sha512-mk93iX+xGxYGLrE4ClUZQ7ejfBIr6BO8ZZJ0/sFHlMAA1lJJRkVTN1eOOf+OWHvX6d0yEAixxyPOE7P6oZhOEg==}
+  jose@6.3.2:
+    resolution: {integrity: sha512-UvVSGOCrmuoy7cJSOD4tct89DSWIWemLHtw0A0JvnintS4Kt8WFfefj6zi6LAOMFZiavWQBrPhQRRMCqLIqzTQ==}
 
   joycon@3.1.1:
     resolution: {integrity: sha512-34wB/Y7MW7bzjKRjUKTa46I2Z7eV62Rkhva+KkopW7Qvv/OSWBqvkSY7vusOPrNuZcUG3tApvdVgNB8POj3SPw==}
@@ -2791,7 +2791,7 @@ snapshots:
 
   '@auth0/auth0-auth-js@1.19.0':
     dependencies:
-      jose: 6.3.1
+      jose: 6.3.2
       openid-client: 6.9.1
 
   '@auth0/auth0-spa-js@2.32.0':
@@ -4369,7 +4369,7 @@ snapshots:
 
   jju@1.4.0: {}
 
-  jose@6.3.1: {}
+  jose@6.3.2: {}
 
   joycon@3.1.1: {}
 
@@ -4621,7 +4621,7 @@ snapshots:
 
   openid-client@6.9.1:
     dependencies:
-      jose: 6.3.1
+      jose: 6.3.2
       oauth4webapi: 3.8.9
 
   oxc-parser@0.152.0:
