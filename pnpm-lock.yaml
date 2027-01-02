@@ -141,7 +141,7 @@ importers:
         version: 3.3.0
       memfs:
         specifier: ^4.68.1
-        version: 4.80.1
+        version: 4.80.2
       path-browserify:
         specifier: ^1.0.1
         version: 1.0.1
@@ -187,7 +187,7 @@ importers:
         version: 30.1.3
       memfs:
         specifier: ^4.69.0
-        version: 4.80.1
+        version: 4.80.2
       react:
         specifier: ^19.2.5
         version: 19.3.1
@@ -862,50 +862,50 @@ packages:
     peerDependencies:
       tslib: '2'
 
-  '@jsonjoy.com/fs-core@4.80.1':
-    resolution: {integrity: sha512-SPNK9zGATkbtrGuxs0ozJyPARUxCjGAPElbwldaxcygJYF1JmGsmUJo5xyGSCZHR7lbM62FIcavCU677TIQXCg==}
+  '@jsonjoy.com/fs-core@4.80.2':
+    resolution: {integrity: sha512-fMAv5wgKdyfllNs/VuFMuB2+YlKLsRqnJ7lUp4dk4YwMgu2oZnXxlcKjLmQVYPppi/ScPq4LEHUCrBhP7rn2pQ==}
     engines: {node: '>=10.0'}
     peerDependencies:
       tslib: '2'
 
-  '@jsonjoy.com/fs-fsa@4.80.1':
-    resolution: {integrity: sha512-KkgyRMPWFAv87SonKaNHYmVbVc4Y7YI2xvkushnWuFDtbO9qbLTcs2ysbCnTEfRq8duo5e/2gKqnZnNOR/oJaw==}
+  '@jsonjoy.com/fs-fsa@4.80.2':
+    resolution: {integrity: sha512-X2yAzePbH1Qw02M9/5yhehYCVbuAinhgeN7DCSJkNVTItHn9GZgKctSUUbpGXjn5y8Amj0tjprqMJ3IQqWRRag==}
     engines: {node: '>=10.0'}
     peerDependencies:
       tslib: '2'
 
-  '@jsonjoy.com/fs-node-builtins@4.80.1':
-    resolution: {integrity: sha512-GpbDCdBVkKdh6rZ0xYX0xw/VqGInAgSkafcCVbvaBHKL+sFLheYWF21KHpE7MGzvoDrw3CTYA3Mq6AJEHkwoEg==}
+  '@jsonjoy.com/fs-node-builtins@4.80.2':
+    resolution: {integrity: sha512-0VOa6G9nl9qnp13gsgLA2jl1r4xzmK0bf4P851OuKO1jecvfh0Jsg32vGyVNrEyUHXbk5jCWyJfh89rTfvDN1w==}
     engines: {node: '>=10.0'}
     peerDependencies:
       tslib: '2'
 
-  '@jsonjoy.com/fs-node-to-fsa@4.80.1':
-    resolution: {integrity: sha512-HRr5pDz5B8EAtpHUh2rzw+HA6yU3ppYeNDHJouU8CvxFfxTVBv19F2owwW3z5UbOoFd1+y/gZZPvLQrzO4i8OA==}
+  '@jsonjoy.com/fs-node-to-fsa@4.80.2':
+    resolution: {integrity: sha512-7YVzq2zivYENN2Jt41nDCtWhrhpWTbJTu63hySueBjWqqgSRf1BPgmvr5dhk74RS2HYkQO6iCk4G1pqPoxRd2g==}
     engines: {node: '>=10.0'}
     peerDependencies:
       tslib: '2'
 
-  '@jsonjoy.com/fs-node-utils@4.80.1':
-    resolution: {integrity: sha512-cZVc6+cj6RTSwqxHNCCdqCKQ49b/Zn0ebmG+7m2Vvozkh5ZuiiKJIK8ZULp07u5uMilxDokERw+5opfR7/AhJw==}
+  '@jsonjoy.com/fs-node-utils@4.80.2':
+    resolution: {integrity: sha512-6xLSdkQ8wRI270Cl/mUjWMdvO+i3/ooq015pWgX1C2ll8keg0UhmeYBEFwYnozASWin9Altqgm2k6zgZEm7nPg==}
     engines: {node: '>=10.0'}
     peerDependencies:
       tslib: '2'
 
-  '@jsonjoy.com/fs-node@4.80.1':
-    resolution: {integrity: sha512-yLS6KOoaByVp/B9w2bM9xDMd2uTWjY0hYfk9bTxqQrpBkRvxkJsPYzMej+j05AyR4u6Q/LYgrWQE7qs0r0NkZg==}
+  '@jsonjoy.com/fs-node@4.80.2':
+    resolution: {integrity: sha512-PFljorFN6a5nlaSov42QOmn9veiq9kLlVRmtk3viSt5MRGDdQdiEMdGSXRbDUTM3cT1g/8FF2m8TVBzE2zytiQ==}
     engines: {node: '>=10.0'}
     peerDependencies:
       tslib: '2'
 
-  '@jsonjoy.com/fs-print@4.80.1':
-    resolution: {integrity: sha512-FPVCZbuvb343XUzVuR571+U8boOIEysgWYvCY2rns5K0Sb1efRIk4WDvLUmyA/RO/OKMZP+sp1gC7Gqw20f5iQ==}
+  '@jsonjoy.com/fs-print@4.80.2':
+    resolution: {integrity: sha512-FeDOpJ6DrICNuUrXroP58eQeQDPYyD1tp93y/HPqsfitM00BTsqwn0AiQLULusWpdAq8AXtmVbQ35uXTm9UILQ==}
     engines: {node: '>=10.0'}
     peerDependencies:
       tslib: '2'
 
-  '@jsonjoy.com/fs-snapshot@4.80.1':
-    resolution: {integrity: sha512-q0edmZlsrGyzWRacYMO6aAE+PkCJVBVO7d+kJAJkXIHtOEhErbSr3PTPXef9yamgKLwf4MXkMGJMo4cl2f3PHQ==}
+  '@jsonjoy.com/fs-snapshot@4.80.2':
+    resolution: {integrity: sha512-NpAUNh/m9zROCAQjl2PAzvjz7rY9J1jMLFoMQykpvn7TS13ED2szBd5uWcTq0x8TDNU6E4mtiNCTuSngQNe9uQ==}
     engines: {node: '>=10.0'}
     peerDependencies:
       tslib: '2'
@@ -2157,8 +2157,8 @@ packages:
   mdn-data@2.27.1:
     resolution: {integrity: sha512-9Yubnt3e8A0OKwxYSXyhLymGW4sCufcLG6VdiDdUGVkPhpqLxlvP5vl1983gQjJl3tqbrM731mjaZaP68AgosQ==}
 
-  memfs@4.80.1:
-    resolution: {integrity: sha512-TpBOB/np/5Uw1c9Z+NHhrbVVrnvfGyUMM0imlMaMB8pe3glseKeHDPFViNsg59tnoeAI6ubHCs3tWdzqBq3YdQ==}
+  memfs@4.80.2:
+    resolution: {integrity: sha512-x2CA0EakPHcOPObOxoYFg/mAZoXMkq7j1EPfQWXLOQLa6B7oyLCgkrjh1HZiebnKXmJZctE2xYmo+ciYARryfg==}
 
   mimic-response@3.1.0:
     resolution: {integrity: sha512-z0yWI+4FDrrweS8Zmt4Ej5HdJmky15+L2e6Wgn3+iK5fWzb6T3fhNFq2+MeTRb064c6Wr4N/wv0DzQTjNzHNGQ==}
@@ -3381,59 +3381,59 @@ snapshots:
     dependencies:
       tslib: 2.9.1
 
-  '@jsonjoy.com/fs-core@4.80.1(tslib@2.9.1)':
+  '@jsonjoy.com/fs-core@4.80.2(tslib@2.9.1)':
     dependencies:
-      '@jsonjoy.com/fs-node-builtins': 4.80.1(tslib@2.9.1)
-      '@jsonjoy.com/fs-node-utils': 4.80.1(tslib@2.9.1)
+      '@jsonjoy.com/fs-node-builtins': 4.80.2(tslib@2.9.1)
+      '@jsonjoy.com/fs-node-utils': 4.80.2(tslib@2.9.1)
       thingies: 2.6.1(tslib@2.9.1)
       tslib: 2.9.1
 
-  '@jsonjoy.com/fs-fsa@4.80.1(tslib@2.9.1)':
+  '@jsonjoy.com/fs-fsa@4.80.2(tslib@2.9.1)':
     dependencies:
-      '@jsonjoy.com/fs-core': 4.80.1(tslib@2.9.1)
-      '@jsonjoy.com/fs-node-builtins': 4.80.1(tslib@2.9.1)
-      '@jsonjoy.com/fs-node-utils': 4.80.1(tslib@2.9.1)
+      '@jsonjoy.com/fs-core': 4.80.2(tslib@2.9.1)
+      '@jsonjoy.com/fs-node-builtins': 4.80.2(tslib@2.9.1)
+      '@jsonjoy.com/fs-node-utils': 4.80.2(tslib@2.9.1)
       thingies: 2.6.1(tslib@2.9.1)
       tslib: 2.9.1
 
-  '@jsonjoy.com/fs-node-builtins@4.80.1(tslib@2.9.1)':
+  '@jsonjoy.com/fs-node-builtins@4.80.2(tslib@2.9.1)':
     dependencies:
       tslib: 2.9.1
 
-  '@jsonjoy.com/fs-node-to-fsa@4.80.1(tslib@2.9.1)':
+  '@jsonjoy.com/fs-node-to-fsa@4.80.2(tslib@2.9.1)':
     dependencies:
-      '@jsonjoy.com/fs-fsa': 4.80.1(tslib@2.9.1)
-      '@jsonjoy.com/fs-node-builtins': 4.80.1(tslib@2.9.1)
-      '@jsonjoy.com/fs-node-utils': 4.80.1(tslib@2.9.1)
+      '@jsonjoy.com/fs-fsa': 4.80.2(tslib@2.9.1)
+      '@jsonjoy.com/fs-node-builtins': 4.80.2(tslib@2.9.1)
+      '@jsonjoy.com/fs-node-utils': 4.80.2(tslib@2.9.1)
       tslib: 2.9.1
 
-  '@jsonjoy.com/fs-node-utils@4.80.1(tslib@2.9.1)':
+  '@jsonjoy.com/fs-node-utils@4.80.2(tslib@2.9.1)':
     dependencies:
-      '@jsonjoy.com/fs-node-builtins': 4.80.1(tslib@2.9.1)
+      '@jsonjoy.com/fs-node-builtins': 4.80.2(tslib@2.9.1)
       glob-to-regex.js: 1.3.1(tslib@2.9.1)
       tslib: 2.9.1
 
-  '@jsonjoy.com/fs-node@4.80.1(tslib@2.9.1)':
+  '@jsonjoy.com/fs-node@4.80.2(tslib@2.9.1)':
     dependencies:
-      '@jsonjoy.com/fs-core': 4.80.1(tslib@2.9.1)
-      '@jsonjoy.com/fs-node-builtins': 4.80.1(tslib@2.9.1)
-      '@jsonjoy.com/fs-node-utils': 4.80.1(tslib@2.9.1)
-      '@jsonjoy.com/fs-print': 4.80.1(tslib@2.9.1)
-      '@jsonjoy.com/fs-snapshot': 4.80.1(tslib@2.9.1)
+      '@jsonjoy.com/fs-core': 4.80.2(tslib@2.9.1)
+      '@jsonjoy.com/fs-node-builtins': 4.80.2(tslib@2.9.1)
+      '@jsonjoy.com/fs-node-utils': 4.80.2(tslib@2.9.1)
+      '@jsonjoy.com/fs-print': 4.80.2(tslib@2.9.1)
+      '@jsonjoy.com/fs-snapshot': 4.80.2(tslib@2.9.1)
       glob-to-regex.js: 1.3.1(tslib@2.9.1)
       thingies: 2.6.1(tslib@2.9.1)
       tslib: 2.9.1
 
-  '@jsonjoy.com/fs-print@4.80.1(tslib@2.9.1)':
+  '@jsonjoy.com/fs-print@4.80.2(tslib@2.9.1)':
     dependencies:
-      '@jsonjoy.com/fs-node-utils': 4.80.1(tslib@2.9.1)
+      '@jsonjoy.com/fs-node-utils': 4.80.2(tslib@2.9.1)
       tree-dump: 1.1.0(tslib@2.9.1)
       tslib: 2.9.1
 
-  '@jsonjoy.com/fs-snapshot@4.80.1(tslib@2.9.1)':
+  '@jsonjoy.com/fs-snapshot@4.80.2(tslib@2.9.1)':
     dependencies:
       '@jsonjoy.com/buffers': 17.67.0(tslib@2.9.1)
-      '@jsonjoy.com/fs-node-utils': 4.80.1(tslib@2.9.1)
+      '@jsonjoy.com/fs-node-utils': 4.80.2(tslib@2.9.1)
       '@jsonjoy.com/json-pack': 17.67.0(tslib@2.9.1)
       '@jsonjoy.com/util': 17.67.0(tslib@2.9.1)
       tslib: 2.9.1
@@ -4520,16 +4520,16 @@ snapshots:
 
   mdn-data@2.27.1: {}
 
-  memfs@4.80.1:
+  memfs@4.80.2:
     dependencies:
-      '@jsonjoy.com/fs-core': 4.80.1(tslib@2.9.1)
-      '@jsonjoy.com/fs-fsa': 4.80.1(tslib@2.9.1)
-      '@jsonjoy.com/fs-node': 4.80.1(tslib@2.9.1)
-      '@jsonjoy.com/fs-node-builtins': 4.80.1(tslib@2.9.1)
-      '@jsonjoy.com/fs-node-to-fsa': 4.80.1(tslib@2.9.1)
-      '@jsonjoy.com/fs-node-utils': 4.80.1(tslib@2.9.1)
-      '@jsonjoy.com/fs-print': 4.80.1(tslib@2.9.1)
-      '@jsonjoy.com/fs-snapshot': 4.80.1(tslib@2.9.1)
+      '@jsonjoy.com/fs-core': 4.80.2(tslib@2.9.1)
+      '@jsonjoy.com/fs-fsa': 4.80.2(tslib@2.9.1)
+      '@jsonjoy.com/fs-node': 4.80.2(tslib@2.9.1)
+      '@jsonjoy.com/fs-node-builtins': 4.80.2(tslib@2.9.1)
+      '@jsonjoy.com/fs-node-to-fsa': 4.80.2(tslib@2.9.1)
+      '@jsonjoy.com/fs-node-utils': 4.80.2(tslib@2.9.1)
+      '@jsonjoy.com/fs-print': 4.80.2(tslib@2.9.1)
+      '@jsonjoy.com/fs-snapshot': 4.80.2(tslib@2.9.1)
       '@jsonjoy.com/json-pack': 1.21.0(tslib@2.9.1)
       '@jsonjoy.com/util': 1.9.0(tslib@2.9.1)
       glob-to-regex.js: 1.3.1(tslib@2.9.1)
